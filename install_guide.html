@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cài StepX trên server của bạn</title>
+<style>
+  :root { color-scheme: light; --ink: #1c2430; --soft: #596575; --line: #dde3ea; --wash: #f4f6f9; --accent: #2b55e6; --warn: #fff6e0; --warn-line: #e8c877; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+  body { margin: 0; color: var(--ink); background: #fff; font: 1rem/1.65 system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .page { max-width: 72rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+  main { max-width: 46rem; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 .5rem; letter-spacing: -.01em; text-wrap: balance; }
+  h2 { font-size: 1.45rem; line-height: 1.3; margin: 3.5rem 0 .75rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 2rem 0 .4rem; }
+  p, ul, ol { margin: .6rem 0; }
+  ul, ol { padding-left: 1.35rem; }
+  li { margin: .35rem 0; }
+  ol + ul { margin-top: 1rem; }
+  a { color: var(--accent); }
+  .lead { font-size: 1.15rem; color: var(--soft); max-width: 40rem; }
+  .small { font-size: .92rem; color: var(--soft); }
+  nav { font-size: .95rem; margin: 0 0 2rem; }
+  nav ol { list-style: none; padding: 0; margin: 0; }
+  nav li { margin: 0; }
+  nav a { display: block; padding: .28rem 0; color: var(--ink); text-decoration: none; }
+  nav a:hover { color: var(--accent); }
+  code { font: .92em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--wash); padding: .1em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+  pre { position: relative; margin: .75rem 0; padding: .9rem 5.5rem .9rem 1rem; background: #111a2b; color: #eef2f8; border-radius: 8px; }
+  pre code { background: none; padding: 0; color: inherit; white-space: pre-wrap; }
+  pre button { position: absolute; top: .55rem; right: .55rem; min-width: 4.4rem; padding: .3rem .6rem; font: 600 .82rem/1.4 system-ui, sans-serif; color: #111a2b; background: #eef2f8; border: 0; border-radius: 6px; cursor: pointer; }
+  pre button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .table { overflow-x: auto; margin: .9rem 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .96rem; }
+  th, td { text-align: left; vertical-align: top; padding: .55rem .8rem .55rem 0; border-bottom: 1px solid var(--line); }
+  thead th { color: var(--soft); font-weight: 600; font-size: .88rem; }
+  tbody th { font-weight: 600; width: 11rem; }
+  .commands td:last-child { width: 24rem; }
+  .faults td:first-child { width: 17rem; }
+  .whole, .hosts code { white-space: nowrap; }
+  .note { background: var(--warn); border: 1px solid var(--warn-line); border-radius: 8px; padding: .75rem 1rem; margin: 1rem 0; }
+  .note p { margin: 0; }
+  .blank th { width: 20rem; }
+  @media (min-width: 64rem) {
+    .page { display: grid; grid-template-columns: 15rem minmax(0, 46rem); gap: 4rem; }
+    nav { position: sticky; top: 2rem; align-self: start; margin: .4rem 0 0; }
+  }
+  @media (max-width: 40rem) {
+    .commands td:last-child, .faults td:first-child, .blank th { width: auto; }
+    .hosts code { white-space: normal; }
+    tbody th { width: 8rem; }
+  }
+  @media print {
+    @page { margin: 16mm; }
+    html { font-size: 10.5pt; }
+    .page { display: block; padding: 0; }
+    main { max-width: none; }
+    nav, pre button { display: none; }
+    pre { background: #fff; color: #000; border: 1px solid #999; padding: .6rem .8rem; }
+    a { color: inherit; }
+    h2 { margin-top: 1.6rem; }
+    h2, h3 { break-after: avoid; }
+    tr, pre, .note { break-inside: avoid; }
+    #handover { break-before: page; border-top: 0; margin-top: 0; }
+    .blank td, .blank th { padding-bottom: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Mục lục">
+  <ol>
+    <li><a href="#machine">1. Chọn máy</a></li>
+    <li><a href="#install">2. Cài</a></li>
+    <li><a href="#first">3. Bốn việc đầu tiên</a></li>
+    <li><a href="#channels">4. Facebook, Zalo, website</a></li>
+    <li><a href="#commands">5. Lệnh trên server</a></li>
+    <li><a href="#backup">6. Sao lưu, cập nhật, gỡ</a></li>
+    <li><a href="#local-ai">7. AI chạy trên server</a></li>
+    <li><a href="#network">8. Cho người quản mạng</a></li>
+    <li><a href="#faults">9. Khi gặp lỗi</a></li>
+    <li><a href="#handover">Phiếu bàn giao</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Cài StepX trên server của bạn</h1>
+<p class="lead">Một lệnh cài, rồi bốn việc ở trang quản trị. Xong, StepX chạy ngay trên server đó: chatbot, tài liệu, hội thoại và mọi key đều nằm ở đó.</p>
+<p>Chỉ cần đọc phần&nbsp;1 đến phần&nbsp;3 để cài. Các phần sau để tra khi cần.</p>
+
+<h2 id="machine">1. Chọn máy</h2>
+<div class="table"><table>
+  <thead><tr><th></th><th>Ít nhất</th><th>Nên có</th></tr></thead>
+  <tbody>
+    <tr><th>Hệ điều hành</th><td>Ubuntu 22.04, 24.04, 26.04 hoặc Debian 12, 13</td><td>Ubuntu Server 24.04</td></tr>
+    <tr><th>CPU</th><td>2 nhân; Intel hoặc AMD có AVX, hoặc ARM 64-bit từ <span class="whole">ARMv8.2-A</span></td><td>4 nhân</td></tr>
+    <tr><th>RAM</th><td>8 GB</td><td>16 GB</td></tr>
+    <tr><th>Ổ đĩa còn trống</th><td>25 GB</td><td>80 GB, loại SSD</td></tr>
+    <tr><th>Mạng</th><td>ra được internet</td><td>IP cố định</td></tr>
+  </tbody>
+</table></div>
+<p class="small">Cột “Ít nhất” là mức lệnh cài đòi hỏi. Cột “Nên có” là lời khuyên: máy cần lớn tới đâu còn tuỳ số khách nhắn và số tài liệu.</p>
+<ul>
+  <li><strong>Dành riêng một máy, hoặc một máy ảo, cho StepX.</strong> StepX mang theo Kubernetes của nó, nên máy đang có Kubernetes khác thì không cài được.</li>
+  <li><strong>Máy ảo:</strong> đặt loại CPU là CPU của máy thật (trong Proxmox: <code>host</code>). Loại CPU giả lập thường thiếu AVX, thứ MongoDB cần.</li>
+  <li><strong>Container (LXC, Docker) và WSL không dùng được.</strong> Windows và macOS chưa có bản cài. Chỉ có Windows Server thì tạo một máy ảo Ubuntu trong Hyper-V, mạng loại External.</li>
+  <li><strong>Mạng:</strong> StepX giữ riêng ba dải <code>10.41.x.x</code>, <code>10.42.x.x</code>, <code>10.43.x.x</code>. Máy đang nằm trong một trong ba dải đó thì không cài được.</li>
+  <li><strong>Muốn để dữ liệu ở một ổ riêng:</strong> trước khi cài, định dạng ổ đó (ext4 hoặc xfs), gắn nó vào <code>/var/lib/rancher</code> và ghi vào <code>/etc/fstab</code>, để nó tự gắn lại mỗi khi server khởi động. Mức “Ổ đĩa còn trống” ở trên khi đó là của ổ này; ổ của hệ điều hành cần 10 GB trống. Ổ đó từng giữ dữ liệu của StepX thì <strong>đừng định dạng</strong>: làm theo <a href="#old-data">phần&nbsp;6</a>.</li>
+  <li><strong>Đã cài rồi mới cần thêm chỗ:</strong> mở rộng chính ổ đang dùng, StepX vẫn chạy. Phải sang ổ khác thì <a href="#backup">sao lưu</a> và chép file ra máy khác, gỡ StepX, gắn ổ mới vào <code>/var/lib/rancher</code> như trên, cài lại, rồi khôi phục.</li>
+</ul>
+<p>Chuẩn bị sẵn ba thứ. Thiếu hai thứ sau thì vẫn cài được, điền sau:</p>
+<ul>
+  <li>tài khoản dùng được <code>sudo</code> trên server;</li>
+  <li>một domain cho StepX, như <code>stepx.congty.vn</code>, và certificate của nó;</li>
+  <li>API key của OpenRouter hoặc ViettelAI, để StepX trả lời được. Hoặc cho AI chạy ngay trên server: <a href="#local-ai">phần&nbsp;7</a>.</li>
+</ul>
+
+<h2 id="install">2. Cài</h2>
+<p>StepX gửi bạn hai file: <code>install.sh</code> và bộ cài <code>stepx-…-amd64.tar</code> (hoặc <code>arm64</code>). Trong các lệnh dưới, thay <code>ten@192.168.1.20</code> bằng tài khoản và IP của server.</p>
+<ol>
+  <li>Đăng nhập vào server, xem loại CPU:
+<pre><code>uname -m</code></pre>
+    In ra <code>x86_64</code> thì dùng bộ cài <code>amd64</code>, in ra <code>aarch64</code> thì dùng bộ cài <code>arm64</code>.</li>
+  <li>Chép hai file vào cùng một thư mục trên server. Từ máy tính của bạn, ở thư mục có hai file đó:
+<pre><code>scp install.sh stepx-*-amd64.tar ten@192.168.1.20:</code></pre>
+    <span class="small">PowerShell của Windows không hiểu dấu <code>*</code>: gõ đủ tên bộ cài. StepX chỉ gửi bạn <code>install.sh</code> thì chép mình nó: nó tự tải bộ cài.</span></li>
+  <li>Trên server, xem máy có hợp không. Lệnh này chỉ xem, không đổi gì:
+<pre><code>sudo bash install.sh --check</code></pre></li>
+  <li>Cài:
+<pre><code>sudo bash install.sh</code></pre></li>
+</ol>
+<p>Lệnh cài đi qua 14 bước và tải thêm khoảng 1 GB từ GitHub và Docker Hub. Mất mạng hay dừng giữa chừng thì chạy lại đúng lệnh đó: nó đi tiếp từ chỗ dừng.</p>
+<div class="note"><p><strong>Cuối cùng màn hình hiện mật khẩu của trang quản trị.</strong> Mật khẩu chỉ hiện một lần: chép lại ngay.</p></div>
+<ul>
+  <li><strong>Chỉ dùng <code>install.sh</code> do chính StepX gửi.</strong> File đó biết mã SHA-256 của bộ cài và từ chối mọi bộ cài khác.</li>
+  <li><strong>Port 80 hoặc 443 đang có chương trình khác giữ</strong> (nginx, Apache…) mà bạn muốn để nguyên nó:
+<pre><code>sudo bash install.sh --own-web-server</code></pre>
+    StepX khi đó dùng port khác, như <code>https://stepx.congty.vn:8443</code>, hoặc đứng sau chương trình đó: xem Việc 1 bên dưới.</li>
+</ul>
+
+<h2 id="first">3. Bốn việc đầu tiên</h2>
+<p>Ba việc đầu làm ở <strong>trang quản trị</strong>: <a href="http://127.0.0.1:8780">http://127.0.0.1:8780</a>, tên <code>admin</code>. Trang này chỉ mở được ngay trên server, không bao giờ ra mạng.</p>
+<p>Server không có màn hình? Chạy lệnh dưới trên máy tính của bạn (Windows: trong PowerShell) và để nguyên cửa sổ đó. Rồi mở địa chỉ trên bằng trình duyệt của chính máy tính ấy:</p>
+<pre><code>ssh -N -L 8780:127.0.0.1:8780 -L 8781:127.0.0.1:8781 ten@192.168.1.20</code></pre>
+
+<h3 id="address">Việc 1: địa chỉ</h3>
+<p>Trỏ domain về server bằng một bản ghi A. Dùng trong công ty thì trỏ về IP nội bộ của server. Người ở ngoài cũng vào thì trỏ về IP public của công ty, và cho router chuyển port 80, 443 về server.</p>
+<p>Rồi mở trang <strong>Địa chỉ</strong>, nhập domain và chọn một trong ba:</p>
+<div class="table"><table>
+  <tbody>
+    <tr><th>Dùng certificate của bạn</th><td>Dán <strong>Certificate</strong>, cả dòng BEGIN và END; có CA bundle thì dán tiếp ngay bên dưới. Dán <strong>Private key</strong> đi cùng.</td></tr>
+    <tr><th>Đã có proxy hoặc tunnel nhận HTTPS</th><td>Proxy trên chính server này chuyển tới <code>http://127.0.0.1:8781</code>. Proxy ở máy khác chuyển tới port 80 của server, và nhập IP của nó vào ô <strong>IP của proxy đứng trước StepX</strong>. Proxy phải giữ nguyên <code>Host</code> và gửi IP người gọi qua <code class="whole">X-Forwarded-For</code>.</td></tr>
+    <tr><th>Chưa có HTTPS</th><td>Chỉ để thử trong mạng nội bộ: mật khẩu và hội thoại đi qua mạng mà không được mã hoá.</td></tr>
+  </tbody>
+</table></div>
+<p>Bấm <strong>Lưu</strong>. StepX khởi động lại, mất vài giây, rồi mọi người mở được địa chỉ đó. Ngay trên server thì mở được cả <a href="http://127.0.0.1:8781">http://127.0.0.1:8781</a>, trừ khi proxy của bạn nhận HTTPS và bạn chỉ cho một số IP vào portal: xem <a href="#network">phần&nbsp;8</a>.</p>
+<ul>
+  <li><strong>Proxy của bạn là nginx:</strong> <code>location /</code> cần đủ các dòng này. Thiếu hai dòng cuối thì file trên 1 MB bị từ chối, và câu trả lời không hiện dần mà hiện ra một lượt.
+<pre><code>proxy_pass http://127.0.0.1:8781;
+proxy_set_header Host $http_host;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+client_max_body_size 0;
+proxy_buffering off;</code></pre></li>
+  <li><strong>Certificate sắp hết hạn:</strong> trang <strong>Tổng quan</strong> nhắc, và bạn dán certificate mới. StepX không tự gia hạn.</li>
+  <li><strong>Đổi địa chỉ về sau:</strong> mọi người đăng nhập lại; đoạn mã widget trên website và các URL ở Facebook, Zalo… phải dán lại.</li>
+  <li><strong>Địa chỉ có port riêng</strong> mà firewall của server (ufw) đang bật: <code>sudo ufw allow 8443/tcp</code>. Port 80 và 443 thì lệnh cài đã mở. Port 6443, 6444, 10010, 10248 đến 10259 và 30000 đến 32767 là của Kubernetes, không dùng được.</li>
+</ul>
+
+<h3 id="ai">Việc 2: AI</h3>
+<p>Trang <strong>AI</strong> có bốn việc: <strong>Trả lời khách</strong>, <strong>Embedding</strong> (đọc tài liệu), <strong>Rerank</strong> (xếp lại các đoạn tìm được) và <strong>Kiểm duyệt nội dung</strong>. Ở mỗi việc, bấm <strong>Cài</strong>, chọn nơi chạy, dán API key rồi bấm <strong>Lưu</strong>. StepX hỏi thử model trước khi lưu. Một key dùng chung cho mọi việc của cùng một nhà cung cấp.</p>
+<ul>
+  <li><strong>Chọn Embedding trước khi nạp tài liệu.</strong> Đổi về sau là phải embed lại toàn bộ.</li>
+  <li><strong>Câu hỏi của khách và các đoạn tài liệu liên quan được gửi tới nơi bạn chọn.</strong> Không muốn gửi ra ngoài thì dùng AI trên server: <a href="#local-ai">phần&nbsp;7</a>.</li>
+</ul>
+
+<h3 id="owner">Việc 3: chủ sở hữu</h3>
+<p>Trang <strong>Chủ sở hữu</strong>: nhập email của người sẽ quản lý tổ chức, bấm <strong>Tạo link đặt mật khẩu</strong>, rồi tự gửi link cho người đó. Link dùng được một lần, trong 24 giờ. StepX không gửi email nào.</p>
+<p>Người đó mở link, đặt mật khẩu, đăng nhập, rồi làm tiếp trong portal:</p>
+<ol>
+  <li>Nhập tên tổ chức, bấm <strong>Bắt đầu ngay</strong>.</li>
+  <li><strong>Tổ chức › Giấy phép:</strong> dán key StepX gửi (25 chữ và số), bấm <strong>Kích hoạt</strong>. <span class="small">Chưa có key thì mọi tính năng vẫn chạy, chỉ có nhãn báo trên màn hình.</span></li>
+  <li><strong>Trợ lý:</strong> bấm <strong>Tạo trợ lý</strong>. Nạp tài liệu ở <strong>Tri thức</strong>.</li>
+  <li><strong>Tổ chức › Mời thành viên:</strong> chép link mời rồi tự gửi.</li>
+</ol>
+
+<h3 id="first-backup">Việc 4: sao lưu</h3>
+<pre><code>sudo stepx backup</code></pre>
+<p>Rồi chép file sang một máy khác. Mọi thứ về sao lưu: <a href="#backup">phần&nbsp;6</a>.</p>
+
+<h2 id="channels">4. Facebook, Zalo, website và ứng dụng khác</h2>
+<p>Các bên này gọi vào StepX, nên địa chỉ phải là <strong>https</strong>, vào được từ internet, với certificate mà mọi máy đều tin. Mỗi bên dùng app hoặc tài khoản của chính bạn:</p>
+<ol>
+  <li>Trang quản trị, <strong>Tích hợp:</strong> nhập key của bên đó. Dưới mỗi ô có ghi key là gì, lấy ở đâu.</li>
+  <li>Trang quản trị, <strong>Địa chỉ</strong>, mục <strong>Dán ở các dịch vụ khác</strong> ở cuối trang: chép URL của bên đó, dán vào trang của họ.</li>
+  <li>Mở portal bằng địa chỉ đã lưu, không phải <code>127.0.0.1</code>, rồi nối Facebook, Zalo, TikTok ở <strong>Kênh</strong>; Google, Slack và ứng dụng khác ở <strong>Tích hợp</strong>.</li>
+</ol>
+<ul>
+  <li><strong>Facebook:</strong> app Meta phải ở chế độ Live và có Advanced Access cho <code>pages_messaging</code> cùng ba quyền nữa ghi ở trang <strong>Tích hợp</strong>. Meta cấp sau App Review và Business Verification. Trước đó chỉ người có vai trò trong app nối được Page, và StepX chỉ nhận tin nhắn của họ.</li>
+  <li><strong>Zalo:</strong> xác thực domain của StepX trong ứng dụng Zalo bằng cách thêm DNS TXT record, vì StepX không có chỗ đặt file xác thực. Địa chỉ của StepX không nên kèm port, và OA phải dùng gói dịch vụ có Open API.</li>
+  <li>TikTok đi qua Chatwoot của bạn. Google, Slack và ứng dụng khác đi qua Composio (<code>composio.dev</code>).</li>
+  <li><strong>Chatbot trên website:</strong> tạo ở <strong>Kênh › Web Chat</strong>. Rồi mở trợ lý sẽ trả lời, mục <strong>Kênh</strong>: liên kết chatbot đó, thêm domain của website, bấm <strong>Lưu và xuất bản</strong>, và dán <strong>Mã nhúng</strong> vào website. Website có https thì chỉ nhận widget từ một StepX có https. Website có Content-Security-Policy riêng thì thêm các nguồn ghi ngay dưới mã đó.</li>
+  <li><strong>Dữ liệu cá nhân của khách</strong> nằm trên server này, và bạn chịu trách nhiệm về nó. Hỏi khách đồng ý trước khi chat, báo cho khách biết AI đang trả lời: ban đầu đều tắt, bật ở portal, <strong>Tổ chức</strong>, tab <strong>Quyền riêng tư</strong>.</li>
+</ul>
+
+<h2 id="commands">5. Lệnh trên server</h2>
+<div class="table"><table class="commands">
+  <thead><tr><th>Khi cần</th><th>Gõ</th></tr></thead>
+  <tbody>
+    <tr><td>Kiểm cả máy lẫn StepX: chỗ nào hỏng, sửa thế nào</td><td><code>sudo stepx check</code></td></tr>
+    <tr><td>Xem từng phần có đang chạy không <span class="small">(mã thoát 1 khi có phần không chạy, cho hệ thống giám sát của bạn)</span></td><td><code>sudo stepx status</code></td></tr>
+    <tr><td>Xem lại các địa chỉ, nơi để dữ liệu và hướng dẫn này</td><td><code>sudo stepx info</code></td></tr>
+    <tr><td>Xem log của StepX, hoặc của một phần <span class="small">(200 dòng cuối; muốn xem xa hơn thì thêm số dòng, hoặc <code>all</code> để xem hết)</span></td><td><code>sudo stepx logs</code>, <code>sudo stepx logs postgres</code>, <code>sudo stepx logs all</code></td></tr>
+    <tr><td>Khởi động lại StepX</td><td><code>sudo stepx restart</code></td></tr>
+    <tr><td>Chủ sở hữu quên mật khẩu: tạo link mới</td><td><code>sudo stepx owner email-của-người-đó</code></td></tr>
+    <tr><td>Chủ sở hữu mất cả app xác thực hai lớp</td><td><code>sudo stepx owner email-của-người-đó <span class="whole">--without-second-step</span></code></td></tr>
+    <tr><td>Chủ sở hữu đã nghỉ việc: tạo link cho email cũ, đưa cho người thay <span class="small">(người đó đặt mật khẩu mới, đăng nhập bằng email cũ, rồi mời tài khoản của mình; app xác thực hai lớp cũng đi theo chủ cũ thì dùng lệnh ở dòng trên)</span></td><td><code>sudo stepx owner email-cũ</code></td></tr>
+    <tr><td>Quên mật khẩu trang quản trị: tạo mật khẩu mới <span class="small">(đăng nhập quá 10 lần trong 15 phút thì trang khoá lại, lệnh này mở ra ngay)</span></td><td><code>sudo stepx admin-password</code></td></tr>
+    <tr><td>Địa chỉ đặt sai, bỏ nó để đặt lại<br><span class="small">Xoá luôn certificate và private key StepX đang giữ: giữ lại file của bạn.</span></td><td><code>sudo stepx address --none</code></td></tr>
+    <tr><td>Mọi lệnh</td><td><code>sudo stepx help</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="backup">6. Sao lưu, khôi phục, cập nhật, gỡ</h2>
+<h3>Sao lưu</h3>
+<pre><code>sudo stepx backup</code></pre>
+<p>Lệnh nói trước file lớn chừng nào, StepX dừng bao lâu, rồi mới hỏi có làm không. StepX dừng trong lúc chép và tự chạy lại. File nằm ở <code>/opt/stepx/backups</code>.</p>
+<div class="note"><p><strong>File sao lưu giữ toàn bộ dữ liệu và mọi khoá:</strong> ai có nó thì đọc được tất cả. Chép nó sang một máy khác, để ở chỗ kín, đừng gửi qua email hay chat.</p></div>
+<ul>
+  <li><strong>Mỗi đêm lúc 2 giờ 30:</strong> chạy <code>sudo crontab -e</code>, thêm dòng dưới. File cũ không tự xoá, nên phải có người dọn.
+<pre><code>30 2 * * * /usr/local/bin/stepx backup --yes</code></pre></li>
+  <li><strong>Ghi sang ổ khác:</strong> <code>sudo stepx backup /mnt/o-khac</code></li>
+</ul>
+
+<h3>Khôi phục, hoặc chuyển sang máy khác</h3>
+<ol>
+  <li>Máy mới phải cùng loại CPU với máy cũ (<code>amd64</code> hoặc <code>arm64</code>). Cài StepX trên đó như <a href="#install">phần&nbsp;2</a>, chưa cần làm phần&nbsp;3.</li>
+  <li>Tắt máy cũ nếu nó còn chạy: hai máy có cùng dữ liệu thì nhắn cho khách hai lần.</li>
+  <li>Chép file sao lưu sang máy mới, chạy lệnh dưới, rồi gõ <code>khoiphuc</code> để đồng ý:
+<pre><code>sudo stepx restore stepx-backup-20270101-0230.tar</code></pre></li>
+  <li>IP của server đổi thì trỏ domain về IP mới.</li>
+  <li>AI từng chạy ngay trên máy cũ (<a href="#local-ai">phần&nbsp;7</a>) thì chạy <code>sudo stepx ai</code> trên máy mới: file sao lưu không có model.</li>
+</ol>
+<p>Dữ liệu đang có trên máy bị thay hết, kể cả tài khoản, địa chỉ và key. Bản khôi phục không chạy được thì StepX trả lại dữ liệu đang có.</p>
+
+<h3 id="old-data">Cài lại hệ điều hành mà ổ dữ liệu còn nguyên</h3>
+<p><strong>Đừng định dạng ổ đó, và đừng xoá gì trong đó.</strong> Không có file sao lưu thì dừng ở đây và gọi StepX.</p>
+<ol>
+  <li>Gắn lại ổ vào <code>/var/lib/rancher</code> như trước, rồi đổi tên thư mục dữ liệu cũ:
+<pre><code>sudo mv /var/lib/rancher/k3s /var/lib/rancher/k3s-old</code></pre></li>
+  <li>Cài StepX như <a href="#install">phần&nbsp;2</a>, rồi khôi phục từ file sao lưu như ở trên.</li>
+  <li>Bản khôi phục chỉ có dữ liệu tới lúc sao lưu. Phần mới hơn chỉ còn trong <code class="whole">k3s-old</code>: cần nó thì gọi StepX, và chỉ xoá <code class="whole">k3s-old</code> khi chắc là không cần nữa.</li>
+</ol>
+<ul>
+  <li><strong>Ổ không đủ chỗ cho cả hai:</strong> chuyển <code class="whole">k3s-old</code> sang một ổ khác.</li>
+  <li><strong>Lệnh đổi tên báo <code>Device or resource busy</code>:</strong> ổ được gắn thẳng vào thư mục đó. Sửa <code>/etc/fstab</code> để gắn nó vào một chỗ khác, như <code>/mnt/stepx-cu</code>, thay cho việc đổi tên.</li>
+</ul>
+
+<h3>Cập nhật</h3>
+<p>Có bản mới thì chủ sở hữu thấy trong portal, <strong>Tổ chức › Giấy phép</strong>, mục <strong>Cập nhật hệ thống</strong>: bấm <strong>Cập nhật ngay</strong>. StepX ngừng vài phút. Bản mới không chạy được thì nó tự quay về bản cũ, dữ liệu còn nguyên. Nút này cần giấy phép còn hiệu lực.</p>
+<p>Server không ra được internet, hoặc chưa có giấy phép: nhận bộ cài mới từ StepX, chép vào server, rồi chạy:</p>
+<pre><code>sudo stepx update stepx-20270201-0900-amd64.tar</code></pre>
+<p>Vừa nâng cấp hệ điều hành của server (như từ Ubuntu 24.04 lên 26.04) thì chạy lệnh dưới một lần, vì hệ điều hành mới có thể chặn các kho dữ liệu. Dữ liệu còn nguyên:</p>
+<pre><code>sudo bash /opt/stepx/current/installer/iac/onprem/setup.sh</code></pre>
+
+<h3>Gỡ</h3>
+<pre><code>sudo stepx uninstall</code></pre>
+<p>Gõ <code>xoa</code> để đồng ý. StepX và toàn bộ dữ liệu của nó bị xoá khỏi server; các bản sao lưu ở lại.</p>
+
+<h2 id="local-ai">7. AI chạy ngay trên server <span class="small">(tuỳ chọn)</span></h2>
+<p>Không câu hỏi hay tài liệu nào gửi cho nhà cung cấp AI. Đổi lại, server cần một card đồ hoạ, và model nhỏ thì trả lời kém hơn. Chạy sau khi đã cài StepX, và nên chạy trước khi nạp tài liệu:</p>
+<pre><code>sudo stepx ai</code></pre>
+<p>Lệnh này xem card đồ hoạ, tải model vừa với nó, hỏi thử, đo tốc độ, rồi nối StepX vào. Card quá nhỏ thì nó nói rõ và không cài gì.</p>
+<div class="table"><table>
+  <thead><tr><th>Bộ nhớ card đồ hoạ</th><th>Model trả lời</th></tr></thead>
+  <tbody>
+    <tr><td>từ 24 GB</td><td><code>qwen3.8:27b</code></td></tr>
+    <tr><td>12 đến 23 GB</td><td><code>qwen3.5:9b</code></td></tr>
+    <tr><td>8 đến 11 GB</td><td><code>qwen3.5:4b</code></td></tr>
+    <tr><td>dưới 8 GB, hoặc không có card</td><td>không chạy được: dùng OpenRouter hoặc ViettelAI</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><strong>Card NVIDIA chưa có driver:</strong> trên Ubuntu, chạy <code>sudo apt install ubuntu-drivers-common &amp;&amp; sudo ubuntu-drivers install</code>, rồi khởi động lại server.</li>
+  <li><strong>Model khác:</strong> <code>sudo stepx ai qwen3.5:4b</code></li>
+  <li><strong>Server AI ở một máy khác</strong> (vLLM, Ollama…): trang quản trị, <strong>AI</strong>, chọn <strong>Server riêng</strong>. Quay lại nhà cung cấp ở ngoài cũng làm ở đó.</li>
+</ul>
+
+<h2 id="network">8. Cho người quản mạng</h2>
+<p><strong>Vào server:</strong> port 443 và 80, hoặc port của địa chỉ bạn đã lưu. Port 80 chuyển người dùng sang https. Trang quản trị (8780) và portal trên server (8781) chỉ mở được ngay trên server.</p>
+<ul>
+  <li><strong>Nên bật firewall của server.</strong> StepX không tự bật nó. Không có firewall thì máy khác trong mạng thấy cả port 6443 và 10250 của Kubernetes, tuy phải có certificate của nó mới vào được.
+<pre><code>sudo ufw allow OpenSSH &amp;&amp; sudo ufw allow 80,443/tcp &amp;&amp; sudo ufw enable</code></pre>
+    <span class="small">SSH của server không ở port 22 thì mở port đó trước, không thì bạn tự khoá mình ở ngoài. Debian chưa có ufw, nên chạy trước: <code>sudo apt install ufw &amp;&amp; sudo ufw allow from 10.42.0.0/16 &amp;&amp; sudo ufw allow from 10.43.0.0/16</code>. Hai dải đó là mạng giữa StepX và các kho dữ liệu.</span></li>
+  <li><strong>Chỉ cho một số IP vào portal:</strong> trang quản trị, <strong>Địa chỉ</strong>, ô <strong>IP được vào portal</strong>. Proxy của bạn nhận HTTPS mà vẫn cần mở portal ngay trên server hoặc qua lệnh <code>ssh</code> ở phần&nbsp;3 thì ghi cả <code>127.0.0.1</code>, không thì ở đó gặp lỗi 403. Khi đó proxy nằm trên server này phải gửi <code class="whole">X-Forwarded-For</code>, không thì ai đi qua nó cũng vào được.</li>
+</ul>
+<p><strong>Từ server ra ngoài:</strong> HTTPS (port 443) tới các địa chỉ dưới đây, cùng DNS và NTP. StepX không đi qua proxy của công ty, và không chấp nhận firewall mở gói HTTPS ra xem.</p>
+<div class="table"><table class="hosts">
+  <thead><tr><th>Khi nào</th><th>Địa chỉ</th></tr></thead>
+  <tbody>
+    <tr><th>Cài</th><td><code>github.com</code>, <code>raw.githubusercontent.com</code>, <code>release-assets.githubusercontent.com</code><br><code>registry-1.docker.io</code>, <code>auth.docker.io</code>, <code>production.cloudfront.docker.com</code>, <code>production.cloudflare.docker.com</code><br>Gói còn thiếu của hệ điều hành (port 80): <code>archive.ubuntu.com</code>, <code>security.ubuntu.com</code>, hoặc <code>deb.debian.org</code></td></tr>
+    <tr><th>Cập nhật</th><td><code>s3-hcm5-r1.longvan.net</code>, nơi StepX để các bản mới. Bản nào mang theo phiên bản mới của kho dữ liệu thì cần thêm các địa chỉ <code>docker</code> ở trên.</td></tr>
+    <tr><th>Hằng ngày</th><td><code>api.stepx.vn</code>: kích hoạt và gia hạn giấy phép, hỏi có bản mới không. StepX nhận mã bản cài, giấy phép và số phiên bản.<br>Nhà cung cấp AI bạn chọn: <code>openrouter.ai</code>, <code>viettelai.vn</code>, <code>api.openai.com</code></td></tr>
+    <tr><th>Khi đã nối kênh và ứng dụng</th><td>Facebook: <code>graph.facebook.com</code><br>Zalo: <code>oauth.zaloapp.com</code>, <code>openapi.zalo.me</code>, <code>business.openapi.zalo.me</code><br>TikTok: Chatwoot của bạn<br>Google, Slack…: <code>backend.composio.dev</code><br>Ghi lại cuộc họp: <code>*.recall.ai</code>, <code>api.zoom.us</code></td></tr>
+    <tr><th>Do người dùng nhập</th><td>website và <code>docs.google.com</code> được đưa vào Tri thức; địa chỉ của webhook, MCP và API trong workflow</td></tr>
+    <tr><th>Lệnh <code>stepx ai</code></th><td><code>ollama.com</code>, <code>github.com</code>, <code>release-assets.githubusercontent.com</code>, <code>registry.ollama.ai</code>, <code>*.r2.cloudflarestorage.com</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="faults">9. Khi gặp lỗi</h2>
+<pre><code>sudo stepx check</code></pre>
+<p>Mỗi dòng bắt đầu bằng <code>ok</code> (tốt), <code>to do</code> (nên làm) hoặc <code>broken</code> (hỏng), kèm cách sửa.</p>
+<div class="table"><table class="faults">
+  <thead><tr><th>Bạn thấy</th><th>Làm gì</th></tr></thead>
+  <tbody>
+    <tr><td><code>Máy này chưa cài được StepX, vì:</code></td><td>Mỗi dòng bên dưới là một lý do. Chưa có gì trên máy bị đổi: sửa xong thì chạy lại.</td></tr>
+    <tr><td><code>Bộ xử lý không có AVX</code></td><td>Máy ảo đang giả một CPU cũ: đổi loại CPU sang CPU của máy thật.</td></tr>
+    <tr><td><code>Máy không ra được các địa chỉ này</code>, hoặc <code>Mạng này mở gói HTTPS</code></td><td>Trên firewall của công ty, cho server ra thẳng các địa chỉ ở <a href="#network">phần&nbsp;8</a>.</td></tr>
+    <tr><td><code>… đang giữ dữ liệu của một bản StepX cài trước đây</code></td><td>Hệ điều hành đã được cài lại, còn ổ dữ liệu thì vẫn nguyên. Đừng xoá gì: làm theo <a href="#old-data">phần&nbsp;6</a>.</td></tr>
+    <tr><td><code>Dừng ở bước …</code></td><td>Lý do nằm ngay trên dòng đó. Sửa xong thì chạy lại đúng lệnh cài.</td></tr>
+    <tr><td><code>Khoá … không còn trong máy</code></td><td>Đừng xoá gì, và đừng vội khôi phục: <code>sudo stepx check</code> ghi lệnh lấy lại riêng khoá đó, dữ liệu đang có còn nguyên. Khoá đó phải lấy từ bản sao lưu mà không có bản nào thì gọi StepX.</td></tr>
+    <tr><td>Không mở được trang quản trị</td><td>Server không có màn hình: cửa sổ <code>ssh -L</code> còn mở không? Rồi chạy <code>sudo stepx status</code>.</td></tr>
+    <tr><td>Máy khác không mở được địa chỉ</td><td>Trên máy đó, chạy <code>nslookup stepx.congty.vn</code>: phải ra IP của server. Firewall đã mở port chưa? Địa chỉ có port riêng mà server bật ufw thì chạy <code>sudo ufw allow 8443/tcp</code>. Wi-Fi cho khách thường bị tách khỏi mạng công ty.</td></tr>
+    <tr><td><code>Bạn không mở được trang này từ mạng đang dùng</code></td><td>IP ghi trên trang không có trong ô <strong>IP được vào portal</strong>: trang quản trị, <strong>Địa chỉ</strong>. Trang không ghi IP nào thì máy đó mở thẳng server mà không qua proxy của bạn, hoặc proxy chưa gửi <code class="whole">X-Forwarded-For</code>. Gặp ngay trên server thì xem <a href="#network">phần&nbsp;8</a>.</td></tr>
+    <tr><td><code>Địa chỉ này đi qua một proxy mà hệ thống chưa được khai báo</code></td><td>Proxy gọi từ một IP chưa có trong ô <strong>IP của proxy đứng trước StepX</strong>, thường là vì nó vừa đổi IP. Trang quản trị, <strong>Tổng quan</strong>, ghi IP đó và cách sửa.</td></tr>
+    <tr><td>Trình duyệt báo “kết nối không riêng tư”</td><td>Certificate đã hết hạn, hoặc thiếu CA bundle: trang quản trị, <strong>Địa chỉ</strong>, bấm <strong>Thay certificate</strong>.</td></tr>
+    <tr><td>Certificate là file <code>.pfx</code></td><td>Đổi ra dạng dán được: <code>openssl pkcs12 <span class="whole">-in cert.pfx</span> <span class="whole">-nodes</span> <span class="whole">-out cert.pem</span></code></td></tr>
+    <tr><td>Certificate là file <code>.cer</code> hoặc <code>.crt</code> mà StepX báo không phải dạng PEM</td><td>Đổi ra dạng dán được: <code>openssl x509 <span class="whole">-inform der</span> <span class="whole">-in cert.cer</span> <span class="whole">-out cert.pem</span></code></td></tr>
+    <tr><td>Mở được mà không đăng nhập được</td><td>Mở StepX bằng đúng địa chỉ đã lưu, hoặc bằng IP của server. Tên khác bị từ chối.</td></tr>
+    <tr><td>Chatbot không trả lời</td><td>Trang quản trị, <strong>Tổng quan</strong>, cho biết AI đang lỗi vì sao: thường là key sai, hoặc tài khoản ở nhà cung cấp hết tiền. Muốn tự thử thì ở trang <strong>AI</strong>, bấm <strong>Đổi</strong> rồi <strong>Thử</strong>; chưa bấm <strong>Lưu</strong> thì không có gì thay đổi.</td></tr>
+    <tr><td>Tin từ Facebook, Zalo không tới</td><td>Từ ngoài công ty (dùng 4G), mở thử địa chỉ của StepX. Ở trang <strong>Địa chỉ</strong>, để trống ô <strong>IP được gọi phần công khai</strong>. Chỉ tin của người có vai trò trong app Meta tới được thì app chưa được Meta duyệt: <a href="#channels">phần&nbsp;4</a>.</td></tr>
+    <tr><td>Đổi địa chỉ nhiều lần liền, StepX lâu chạy lại</td><td>Kubernetes giãn các lần khởi động ra, có khi tới 5 phút. Đợi nó.</td></tr>
+    <tr><td><code>Một lần sao lưu hoặc khôi phục … đã dừng giữa chừng</code></td><td>Đợi vài phút: máy tự làm nốt. Vẫn báo vậy mà không còn cửa sổ nào chạy nó thì chạy <code>sudo stepx wake</code>.</td></tr>
+    <tr><td>Ổ đĩa sắp đầy</td><td>Dưới 15% trống, StepX không nhận thêm file. Xoá bớt bản sao lưu đã chép đi nơi khác, hoặc thêm chỗ: <a href="#machine">phần&nbsp;1</a>.</td></tr>
+    <tr><td>Cập nhật không xong</td><td>StepX tự quay về bản cũ. Lý do: <code>sudo stepx logs updater</code>.</td></tr>
+  </tbody>
+</table></div>
+<p>Vẫn không được: gửi StepX những gì <code>sudo stepx check</code> in ra và file <code>/var/log/stepx-install.log</code>. Trong đó không có mật khẩu hay key nào.</p>
+
+<h2 id="handover">Phiếu bàn giao</h2>
+<p>In trang này, điền và cất cùng hồ sơ máy. Đừng ghi mật khẩu vào đây.</p>
+<div class="table"><table class="blank">
+  <tbody>
+    <tr><th>Phiên bản StepX lúc cài</th><td></td></tr>
+    <tr><th>Tên server, IP</th><td></td></tr>
+    <tr><th>Hệ điều hành, CPU, RAM, ổ đĩa</th><td></td></tr>
+    <tr><th>Ngày cài, người cài</th><td></td></tr>
+    <tr><th>Địa chỉ của StepX</th><td></td></tr>
+    <tr><th>Certificate: mua ở đâu, hết hạn ngày nào</th><td></td></tr>
+    <tr><th>Giấy phép: hết hạn ngày nào</th><td></td></tr>
+    <tr><th>Email của chủ sở hữu</th><td></td></tr>
+    <tr><th>Ai giữ mật khẩu trang quản trị</th><td></td></tr>
+    <tr><th>AI chạy ở đâu, tài khoản của ai</th><td></td></tr>
+    <tr><th>Sao lưu khi nào, cất ở đâu</th><td></td></tr>
+    <tr><th>Người liên hệ ở StepX</th><td></td></tr>
+  </tbody>
+</table></div>
+</main>
+</div>
+<script>
+  for (const pre of document.querySelectorAll("pre")) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Chép";
+    button.onclick = () => {
+      getSelection().selectAllChildren(pre.querySelector("code"));
+      document.execCommand("copy");
+      button.textContent = "Đã chép";
+      setTimeout(() => (button.textContent = "Chép"), 2000);
+    };
+    pre.append(button);
+  }
+</script>
+</body>
+</html>
