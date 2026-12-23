@@ -8,6 +8,9 @@
 #   --own-web-server   another program of this machine keeps the ports 80 and 443: StepX gets another
 #                      port, or that program passes on to it (install_guide.html)
 #
+# For a Mac there is install_mac.sh. It makes a small Linux in a container of Docker, the box, and runs this
+# in there.
+#
 # The kit is stepx-<release>-<amd64|arm64>.tar. It is taken from beside this file or, where KIT_URL has
 # an address, fetched from there. With a newer kit on a machine that has StepX already, the new release
 # is put in place of the old one and the data stays (setup.sh beside the release's own files).
@@ -16,17 +19,18 @@ set -euo pipefail
 # The kits this file goes with. The release command fills these lines in (scripts/onprem_release). As
 # they stand here nothing is known of a kit, and whoever runs this is told so and asked.
 # shellcheck disable=SC2034 # read by the name of the CPU (check_kit)
-KIT_SHA256_AMD64="0d68010270cb46ea9aa1a97a7794028c865fe565ff74d08355cec6d102f9d9c2"
+KIT_SHA256_AMD64="0151102a0d01b746ca0bc5c636a6eaf19fb7d73a5498fbc65d7c198cc7734934"
 # shellcheck disable=SC2034
-KIT_SHA256_ARM64="60f71d652968c0a415fae4652582299f7946a30fb10f8a659e004c33c6f4aeed"
+KIT_SHA256_ARM64="077a1c5fcd5e2ce7b1613d244d7bc33af4426048984a527f32c3d29f5edd8b36"
 # The folder the kits can be fetched from, https://…/, and their release: they lie there by their names.
 KIT_URL="https://github.com/nvtuehcmus/stepx-onprem-installer/releases/latest/download/"
-KIT_TAG="20261223-1400"
+KIT_TAG="20261223-1810"
 
 CONF_DIR=/etc/stepx
 RELEASES_DIR=/opt/stepx/releases
 CURRENT_LINK=/opt/stepx/current
 UPDATER=/usr/local/lib/stepx-updater/stepx_updater.py
+BOX_FILE=/etc/stepx_box # the first program of the box makes it (box/box_init.sh)
 # Tests have a /proc and a /sys of their own.
 ROOT="${STEPX_TEST_ROOT:-}"
 
@@ -89,7 +93,7 @@ check_system() {
   esac
   if [ ! -d /run/systemd/system ]; then
     problem "This machine does not run systemd. StepX needs a whole server or virtual machine."
-  elif systemd-detect-virt --container --quiet 2>/dev/null; then
+  elif [ ! -f "$BOX_FILE" ] && systemd-detect-virt --container --quiet 2>/dev/null; then
     problem "This is a container or WSL ($(systemd-detect-virt --container 2>/dev/null || true)). StepX needs a whole server or virtual machine."
   fi
   if ! grep -qsw memory "$ROOT/sys/fs/cgroup/cgroup.controllers"; then
@@ -131,7 +135,8 @@ check_memory() {
   MEMORY="$(((kib + 524288) / 1048576)) GB"
   if [ "$gib" -lt "$MEMORY_NEEDED" ]; then
     problem "RAM: $MEMORY. StepX needs at least 8 GB, and 16 GB is advised."
-  elif [ "$gib" -lt "$MEMORY_ADVISED" ]; then
+  # How much of its memory a computer gives to Docker is looked at out there.
+  elif [ "$gib" -lt "$MEMORY_ADVISED" ] && [ ! -f "$BOX_FILE" ]; then
     note "RAM: $MEMORY. 16 GB is advised."
   fi
 }
@@ -153,6 +158,7 @@ check_disk() {
     [ "$system" -ge "$SYSTEM_NEEDED" ] ||
       problem "The disk of the system has $system GB free. The data has a disk of its own, but this one still needs at least $SYSTEM_NEEDED GB."
   fi
+  [ ! -f "$BOX_FILE" ] || own=" Docker gets more disk in its settings, Resources."
   older="$(compgen -G "/var/lib/rancher/*/storage/pvc-*_stepx-v2_*" | sed -n '1s|/storage/pvc-.*||p' || true)"
   [ -z "$older" ] ||
     own=" $older on this machine holds the data of a StepX that was installed before: DO NOT DELETE IT. If you need the room, move it to another disk."
@@ -274,19 +280,20 @@ check_way_out() {
 }
 
 check_clock() {
-  local now made apart
+  local now made apart mend="Set it with: sudo timedatectl set-ntp true"
+  [ ! -f "$BOX_FILE" ] || mend="Set the clock of the computer itself, then restart Docker"
   now="$(date +%s)"
   if [ -n "$ANSWERED_AT" ]; then
     apart=$((now - ANSWERED_AT))
     if [ "${apart#-}" -gt 300 ]; then
-      problem "The clock of this machine is $((${apart#-} / 60)) minutes off (it says $(date '+%Y-%m-%d %H:%M %Z')). Set it with: sudo timedatectl set-ntp true"
+      problem "The clock of this machine is $((${apart#-} / 60)) minutes off (it says $(date '+%Y-%m-%d %H:%M %Z')). $mend"
       # A wrong clock takes every certificate for a wrong one: that is no other reason.
       return 0
     fi
   elif [[ "$TAG" =~ ^([0-9]{4})([0-9]{2})([0-9]{2})- ]]; then
     made="$(date -d "${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}" +%s)"
     if [ "$now" -lt $((made - 86400)) ]; then
-      problem "The clock of this machine says $(date '+%Y-%m-%d %H:%M %Z'), which is before the day this kit was made. Set it with: sudo timedatectl set-ntp true"
+      problem "The clock of this machine says $(date '+%Y-%m-%d %H:%M %Z'), which is before the day this kit was made. $mend"
     fi
   fi
   [ -z "$CERTIFICATES_REPLACED" ] ||
@@ -348,8 +355,12 @@ beside() { # folder
   echo "$newest"
 }
 
+# A kit that was handed into the box has only its name outside.
+kit_name() { if [ -f "$BOX_FILE" ]; then basename "$KIT"; else echo "$KIT"; fi; }
+
 find_kit() {
-  local folder
+  local folder installer="install.sh"
+  [ ! -f "$BOX_FILE" ] || installer="install_mac.sh"
   [ -n "$CPU" ] || return 0
   if [ -n "$KIT" ]; then
     [ -f "$KIT" ] || problem "There is no file $KIT."
@@ -358,7 +369,7 @@ find_kit() {
     folder="$(dirname "${BASH_SOURCE[0]:-./here}")"
     KIT="$(beside "$folder")"
     if [ -z "$KIT" ] && { [ -z "$KIT_URL" ] || [ -z "$KIT_TAG" ]; }; then
-      problem "There is no kit stepx-…-$CPU.tar beside install.sh. Copy it into the same folder, or say where it is: --kit <file>."
+      problem "There is no kit stepx-…-$CPU.tar beside $installer. Copy it into the same folder, or say where it is: --kit <file>."
       return 0
     fi
   fi
@@ -397,7 +408,7 @@ check_kit() {
   has="$(sha256sum "$KIT" | cut -d' ' -f1)"
   [ "$has" = "$wanted" ] || {
     [ -z "${FETCHED:-}" ] || rm -f "$KIT"
-    die "This is not the right kit: the SHA-256 of $KIT is $has, and it should be $wanted. The download is broken, or the file is not StepX's: download it again. Nothing was changed."
+    die "This is not the right kit: the SHA-256 of $(kit_name) is $has, and it should be $wanted. The download is broken, or the file is not StepX's: download it again. Nothing was changed."
   }
 }
 
@@ -430,14 +441,14 @@ place_kit() {
 
   manifest="$(read_manifest)"
   TAG="$(sed -n 's/.*"tag":"\([0-9]\{8\}-[0-9]\{4\}\)".*/\1/p' <<<"$manifest")"
-  [ -n "$TAG" ] || die "$KIT is no kit of StepX. Nothing was changed."
-  tar -tf "$KIT" "$image" >/dev/null 2>&1 || die "$KIT is not for the CPU of this machine ($CPU). Nothing was changed."
+  [ -n "$TAG" ] || die "$(kit_name) is no kit of StepX. Nothing was changed."
+  tar -tf "$KIT" "$image" >/dev/null 2>&1 || die "$(kit_name) is not for the CPU of this machine ($CPU). Nothing was changed."
   echo "Unpacking StepX $TAG…"
   part="$RELEASES_DIR/$TAG.part"
   rm -rf "$part"
   install -d -m 755 "$RELEASES_DIR" "$part"
   tar -xf "$KIT" -C "$part" --no-same-owner manifest release_keys.json installer.tar.gz "$image" ||
-    die "$KIT could not be unpacked into $RELEASES_DIR. Look at the free space: df -h /opt"
+    die "$(kit_name) could not be unpacked into $RELEASES_DIR. Look at the free space: df -h /opt"
   for name in installer.tar.gz "$image"; do
     [ "$(sha256sum "$part/$name" | cut -d' ' -f1)" = "$(listed_sha256 "$manifest" "$name")" ] ||
       die "The file $name in the kit is broken. Download the kit again."
@@ -454,6 +465,11 @@ place_kit() {
 main() {
   local options=()
   read_arguments "$@"
+  case "$(uname -s)" in
+    Linux) ;;
+    Darwin) die "This installs StepX on Linux. On a Mac run: bash install_mac.sh" ;;
+    *) die "This installs StepX on Linux (Ubuntu, Debian)." ;;
+  esac
   [ "$(id -u)" = 0 ] || die "Run this as root: sudo bash install.sh"
   TAG="$KIT_TAG"
   IS_INSTALLED=""

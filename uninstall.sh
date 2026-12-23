@@ -420,6 +420,12 @@ main() {
     esac
     shift
   done
+  case "$(uname -s)" in
+    Linux) ;;
+    Darwin) die "This removes StepX from Linux. On a Mac run: stepx uninstall" ;;
+    *) die "This removes StepX from Linux." ;;
+  esac
+  [ ! -f /etc/stepx_box ] || die "This is the box of StepX on another computer, which removes it from outside: stepx uninstall"
   [ "$(id -u)" = 0 ] || die "Run this as root: put sudo in front of the command."
   refuse_other_cluster
   if ! is_installed; then

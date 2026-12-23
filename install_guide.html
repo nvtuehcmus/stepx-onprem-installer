@@ -73,21 +73,22 @@
   <ol>
     <li><a href="#machine">1. Chọn máy</a></li>
     <li><a href="#install">2. Cài</a></li>
-    <li><a href="#first">3. Bốn việc đầu tiên</a></li>
+    <li><a href="#first">3. Năm việc đầu tiên</a></li>
     <li><a href="#channels">4. Facebook, Zalo, website</a></li>
     <li><a href="#commands">5. Lệnh trên server</a></li>
     <li><a href="#backup">6. Sao lưu, cập nhật, gỡ</a></li>
     <li><a href="#local-ai">7. AI chạy trên server</a></li>
     <li><a href="#network">8. Cho người quản mạng</a></li>
     <li><a href="#faults">9. Khi gặp lỗi</a></li>
+    <li><a href="#mac">10. Trên máy Mac</a></li>
     <li><a href="#handover">Phiếu bàn giao</a></li>
   </ol>
 </nav>
 
 <main>
 <h1>Cài StepX trên server của bạn</h1>
-<p class="lead">Một lệnh cài, rồi bốn việc ở trang quản trị. Xong, StepX chạy ngay trên server đó: chatbot, tài liệu, hội thoại và mọi key đều nằm ở đó.</p>
-<p>Chỉ cần đọc phần&nbsp;1 đến phần&nbsp;3 để cài. Các phần sau để tra khi cần.</p>
+<p class="lead">Một lệnh cài, rồi năm việc đầu tiên. Xong, StepX chạy ngay trên server đó: chatbot, tài liệu, hội thoại và mọi key đều nằm ở đó.</p>
+<p>Chỉ cần đọc phần&nbsp;1 đến phần&nbsp;3 để cài. Các phần sau để tra khi cần. <strong>Cài trên máy Mac</strong> thì đọc <a href="#mac">phần&nbsp;10</a> trước, rồi tới phần&nbsp;3.</p>
 
 <h2 id="machine">1. Chọn máy</h2>
 <div class="table"><table>
@@ -104,7 +105,7 @@
 <ul>
   <li><strong>Dành riêng một máy, hoặc một máy ảo, cho StepX.</strong> StepX mang theo Kubernetes của nó, nên máy đang có Kubernetes khác thì không cài được.</li>
   <li><strong>Máy ảo:</strong> đặt loại CPU là CPU của máy thật (trong Proxmox: <code>host</code>). Loại CPU giả lập thường thiếu AVX, thứ MongoDB cần.</li>
-  <li><strong>Container (LXC, Docker) và WSL không dùng được.</strong> Windows và macOS chưa có bản cài. Chỉ có Windows Server thì tạo một máy ảo Ubuntu trong Hyper-V, mạng loại External.</li>
+  <li><strong>Container (LXC, Docker) và WSL không dùng được.</strong> Windows chưa có bản cài. Chỉ có Windows Server thì tạo một máy ảo Ubuntu trong Hyper-V, mạng loại External. Máy Mac có bản cài riêng: <a href="#mac">phần&nbsp;10</a>.</li>
   <li><strong>Mạng:</strong> StepX giữ riêng ba dải <code>10.41.x.x</code>, <code>10.42.x.x</code>, <code>10.43.x.x</code>. Máy đang nằm trong một trong ba dải đó thì không cài được.</li>
   <li><strong>Muốn để dữ liệu ở một ổ riêng:</strong> trước khi cài, định dạng ổ đó (ext4 hoặc xfs), gắn nó vào <code>/var/lib/rancher</code> và ghi vào <code>/etc/fstab</code>, để nó tự gắn lại mỗi khi server khởi động. Mức “Ổ đĩa còn trống” ở trên khi đó là của ổ này; ổ của hệ điều hành cần 10 GB trống. Ổ đó từng giữ dữ liệu của StepX thì <strong>đừng định dạng</strong>: làm theo <a href="#old-data">phần&nbsp;6</a>.</li>
   <li><strong>Đã cài rồi mới cần thêm chỗ:</strong> mở rộng chính ổ đang dùng, StepX vẫn chạy. Phải sang ổ khác thì <a href="#backup">sao lưu</a> và chép file ra máy khác, gỡ StepX, gắn ổ mới vào <code>/var/lib/rancher</code> như trên, cài lại, rồi khôi phục.</li>
@@ -139,8 +140,8 @@
     StepX khi đó dùng port khác, như <code>https://stepx.congty.vn:8443</code>, hoặc đứng sau chương trình đó: xem Việc 1 bên dưới.</li>
 </ul>
 
-<h2 id="first">3. Bốn việc đầu tiên</h2>
-<p>Ba việc đầu làm ở <strong>trang quản trị</strong>: <a href="http://127.0.0.1:8780">http://127.0.0.1:8780</a>, tên <code>admin</code>. Trang này chỉ mở được ngay trên server, không bao giờ ra mạng.</p>
+<h2 id="first">3. Năm việc đầu tiên</h2>
+<p>Bốn việc đầu làm ở <strong>trang quản trị</strong>: <a href="http://127.0.0.1:8780">http://127.0.0.1:8780</a>, tên <code>admin</code>. Trang này chỉ mở được ngay trên server, không bao giờ ra mạng.</p>
 <p>Server không có màn hình? Chạy lệnh dưới trên máy tính của bạn (Windows: trong PowerShell) và để nguyên cửa sổ đó. Rồi mở địa chỉ trên bằng trình duyệt của chính máy tính ấy:</p>
 <pre><code>ssh -N -L 8780:127.0.0.1:8780 -L 8781:127.0.0.1:8781 ten@192.168.1.20</code></pre>
 
@@ -179,12 +180,14 @@ proxy_buffering off;</code></pre></li>
 <p>Người đó mở link, đặt mật khẩu, đăng nhập, rồi làm tiếp trong portal:</p>
 <ol>
   <li>Nhập tên tổ chức, bấm <strong>Bắt đầu ngay</strong>.</li>
-  <li><strong>Tổ chức › Giấy phép:</strong> dán key StepX gửi (25 chữ và số), bấm <strong>Kích hoạt</strong>. <span class="small">Chưa có key thì mọi tính năng vẫn chạy, chỉ có nhãn báo trên màn hình.</span></li>
   <li><strong>Trợ lý:</strong> bấm <strong>Tạo trợ lý</strong>. Nạp tài liệu ở <strong>Tri thức</strong>.</li>
   <li><strong>Tổ chức › Mời thành viên:</strong> chép link mời rồi tự gửi.</li>
 </ol>
 
-<h3 id="first-backup">Việc 4: sao lưu</h3>
+<h3 id="licence">Việc 4: giấy phép</h3>
+<p>Trang <strong>Giấy phép</strong>: dán key StepX gửi (25 chữ và số), bấm <strong>Kích hoạt</strong>. Chưa có key thì mọi tính năng vẫn chạy, chỉ có nhãn “Chưa kích hoạt” trên portal và widget. Giấy phép có thương hiệu riêng thì đặt tên và logo của bạn ở trang <strong>Thương hiệu</strong>.</p>
+
+<h3 id="first-backup">Việc 5: sao lưu</h3>
 <pre><code>sudo stepx backup</code></pre>
 <p>Rồi chép file sang một máy khác. Mọi thứ về sao lưu: <a href="#backup">phần&nbsp;6</a>.</p>
 
@@ -257,7 +260,7 @@ proxy_buffering off;</code></pre></li>
 </ul>
 
 <h3>Cập nhật</h3>
-<p>Có bản mới thì chủ sở hữu thấy trong portal, <strong>Tổ chức › Giấy phép</strong>, mục <strong>Cập nhật hệ thống</strong>: bấm <strong>Cập nhật ngay</strong>. StepX ngừng vài phút. Bản mới không chạy được thì nó tự quay về bản cũ, dữ liệu còn nguyên. Nút này cần giấy phép còn hiệu lực.</p>
+<p>Có bản mới thì trang quản trị báo ở <strong>Tổng quan</strong>: mở trang <strong>Cập nhật</strong>, bấm <strong>Cập nhật ngay</strong>. StepX ngừng vài phút. Bản mới không chạy được thì nó tự quay về bản cũ, dữ liệu còn nguyên. Nút này cần giấy phép còn hiệu lực.</p>
 <p>Server không ra được internet, hoặc chưa có giấy phép: nhận bộ cài mới từ StepX, chép vào server, rồi chạy:</p>
 <pre><code>sudo stepx update stepx-20270201-0900-amd64.tar</code></pre>
 <p>Vừa nâng cấp hệ điều hành của server (như từ Ubuntu 24.04 lên 26.04) thì chạy lệnh dưới một lần, vì hệ điều hành mới có thể chặn các kho dữ liệu. Dữ liệu còn nguyên:</p>
@@ -341,6 +344,62 @@ proxy_buffering off;</code></pre></li>
   </tbody>
 </table></div>
 <p>Vẫn không được: gửi StepX những gì <code>sudo stepx check</code> in ra và file <code>/var/log/stepx-install.log</code>. Trong đó không có mật khẩu hay key nào.</p>
+
+<h2 id="mac">10. Trên máy Mac</h2>
+<p>Trên Mac, StepX chạy trong một container của Docker. Trang quản trị, portal, cập nhật và các lệnh đều như trên server. Phần này là những chỗ khác.</p>
+
+<h3>Chuẩn bị</h3>
+<ul>
+  <li><strong>Máy:</strong> Mac có chip Apple (M1 trở lên), RAM 16 GB, ổ đĩa còn trống 25 GB, nên có 80 GB. Hợp nhất là máy để bàn như Mac mini, luôn cắm điện.</li>
+  <li><strong>Docker:</strong> cài một trong hai, rồi mở nó lên.
+    <ul>
+      <li><a href="https://docs.docker.com/desktop/setup/install/mac-install/">Docker Desktop</a>. Cơ quan nhà nước, và công ty từ 250 người hoặc có doanh thu trên 10 triệu USD một năm, phải mua gói trả phí của Docker.</li>
+      <li><a href="https://rancherdesktop.io">Rancher Desktop</a>, miễn phí. Mở <strong>Preferences</strong>: ở <strong>Container Engine</strong> chọn <strong>dockerd (moby)</strong>, ở <strong>Kubernetes</strong> tắt <strong>Enable Kubernetes</strong>, vì StepX mang theo Kubernetes của nó.</li>
+    </ul></li>
+  <li><strong>Cho Docker 8 GB RAM.</strong> Docker Desktop: <strong>Settings › Resources › Memory limit</strong>. Rancher Desktop: <strong>Preferences › Virtual Machine › Hardware</strong>.</li>
+</ul>
+
+<h3>Cài</h3>
+<ol>
+  <li>Để file <code>install_mac.sh</code> StepX gửi vào một thư mục. Có thêm <code>stepx-box-…-arm64.tar.gz</code> và <code>stepx-…-arm64.tar</code> thì để cùng chỗ; không có thì nó tự tải.</li>
+  <li>Mở Terminal ở thư mục đó, xem máy có hợp không. Lệnh này chỉ xem, không đổi gì:
+<pre><code>bash install_mac.sh --check</code></pre></li>
+  <li>Cài:
+<pre><code>bash install_mac.sh</code></pre></li>
+</ol>
+<p>Không gõ <code>sudo</code>. macOS có thể hỏi mật khẩu tài khoản của bạn một lần, để đặt lệnh <code>stepx</code> vào máy. Mất mạng hay dừng giữa chừng thì chạy lại đúng lệnh đó. Cuối cùng màn hình hiện mật khẩu của trang quản trị: chép lại ngay, rồi làm tiếp <a href="#first">phần&nbsp;3</a>.</p>
+<p>Port 80 hoặc 443 đang có chương trình khác giữ thì thêm <code>--own-web-server</code>, như ở <a href="#install">phần&nbsp;2</a>.</p>
+
+<h3>Để StepX chạy suốt</h3>
+<ul>
+  <li><strong>Docker tự mở khi đăng nhập vào máy.</strong> Docker Desktop: <strong>Settings › General › Start Docker Desktop when you sign in to your computer</strong>. Rancher Desktop: <strong>Preferences › Application › Behavior</strong>. Mất điện hoặc khởi động lại máy thì <strong>phải có người đăng nhập vào Mac, StepX mới chạy lại</strong>.</li>
+  <li><strong>Máy không ngủ</strong> khi cắm điện. MacBook thì đừng gập máy.
+<pre><code>sudo pmset -c sleep 0</code></pre></li>
+  <li><strong>Máy khác mở được StepX.</strong> Từ bản 4.97, Docker Desktop chỉ mở port 80 và 443 cho chính máy Mac, tới khi bạn bật <strong>Settings › Advanced › Allow privileged port forwarding to external machines</strong>.</li>
+  <li><strong>Đừng gỡ Docker, đừng bấm “Reset to factory defaults” hay “Clean / Purge data” trong đó:</strong> dữ liệu của StepX nằm trong Docker và sẽ mất theo.</li>
+</ul>
+
+<h3>Khác với server</h3>
+<div class="table"><table>
+  <tbody>
+    <tr><th>Lệnh</th><td>Gõ <code>stepx</code>, không có <code>sudo</code>: chỗ nào trong hướng dẫn này ghi <code>sudo stepx …</code> thì bỏ <code>sudo</code>.</td></tr>
+    <tr><th>Dừng và chạy lại</th><td><code>stepx stop</code>, <code>stepx start</code></td></tr>
+    <tr><th>Bản sao lưu</th><td>Ở thư mục <code>StepX backups</code> trong thư mục nhà của bạn. Muốn để chỗ khác thì khi cài thêm <code>--backups</code> và tên thư mục đó. Khôi phục được sang Mac có chip Apple hoặc server ARM khác, không sang được server Intel, AMD.</td></tr>
+    <tr><th>Sao lưu mỗi đêm</th><td><code>crontab -e</code>, không có <code>sudo</code>, với đúng dòng ở <a href="#backup">phần&nbsp;6</a>.</td></tr>
+    <tr><th>Địa chỉ có port riêng</th><td>Lưu ở trang quản trị xong thì chạy <code>stepx ports</code>. StepX ngừng khoảng một phút.</td></tr>
+    <tr><th>Chặn theo IP</th><td>StepX trên Mac không thấy IP của người gọi, nên các ô IP ở trang <strong>Địa chỉ</strong> không dùng được: chặn ở router hoặc firewall của công ty. Chỉ khi HTTPS do proxy hoặc tunnel chạy ngay trên Mac đó nhận thì ô <strong>IP được vào portal</strong> và <strong>IP được gọi phần công khai</strong> vẫn dùng được.</td></tr>
+    <tr><th>AI trên máy</th><td>Không có <code>stepx ai</code>. Chạy Ollama hoặc LM Studio ngay trên Mac, rồi ở trang <strong>AI</strong> chọn <strong>Server riêng</strong>, địa chỉ <code class="whole">http://host.docker.internal:11434/v1</code> (Ollama).</td></tr>
+    <tr><th>Cập nhật</th><td>Bấm nút như ở <a href="#backup">phần&nbsp;6</a>. Vài tháng một lần, lấy <code>install_mac.sh</code> mới từ StepX và chạy lại <code>bash install_mac.sh</code>: Linux trong container và lệnh <code>stepx</code> chỉ được làm mới bằng cách đó. Dữ liệu còn nguyên.</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Khi gặp lỗi</h3>
+<ul>
+  <li><strong><code>Docker Desktop does not run</code>:</strong> mở Docker, đợi nó báo đang chạy, rồi gõ lại lệnh.</li>
+  <li><strong><code>StepX is stopped</code>:</strong> <code>stepx start</code></li>
+  <li><strong>Máy khác không mở được địa chỉ:</strong> <code>stepx check</code> thử từng port. Tường lửa của macOS đang bật thì phải cho Docker nhận kết nối.</li>
+  <li>Các lỗi còn lại như ở <a href="#faults">phần&nbsp;9</a>. File <code>/var/log/stepx-install.log</code> xem bằng <code>stepx logs install all</code>.</li>
+</ul>
 
 <h2 id="handover">Phiếu bàn giao</h2>
 <p>In trang này, điền và cất cùng hồ sơ máy. Đừng ghi mật khẩu vào đây.</p>
