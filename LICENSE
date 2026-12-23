@@ -1,0 +1,93 @@
+# StepX On-premise — Điều khoản sử dụng / Terms of Use
+
+Bản quyền © 2026 Tecurix. Giữ mọi quyền.
+Copyright © 2026 Tecurix. All rights reserved.
+
+---
+
+## Tiếng Việt
+
+StepX ("Phần mềm") và trình cài đặt trong kho này là tài sản của Tecurix
+("Chủ sở hữu"), được bảo hộ bởi luật bản quyền và các điều ước quốc tế. Phần
+mềm được cấp phép sử dụng, không bán.
+
+1. **Quyền được cấp.** Bạn được phép tải trình cài đặt trong kho này và dùng nó
+   để cài đặt, chạy và sử dụng StepX trên máy chủ của chính bạn. Cá nhân dùng
+   cho mục đích phi kinh doanh: miễn phí. Doanh nghiệp, hộ kinh doanh hoặc tổ
+   chức dùng cho nhân viên hay khách hàng của mình: cần một giấy phép doanh
+   nghiệp còn hiệu lực (xem stepx.vn và hợp đồng).
+
+2. **Hạn chế.** Trừ khi được Chủ sở hữu đồng ý bằng văn bản, bạn không được:
+   1. sao chép, phân phối lại, bán lại, cho thuê, cấp phép lại, công bố hoặc
+      chia sẻ Phần mềm hay bất kỳ phần nào của nó — bao gồm mã ứng dụng đã đóng
+      gói và image container — ngoài việc cài đặt đúng mục đích nêu trên;
+   2. dịch ngược, phân rã, tháo rời, gỡ rối mã hoặc tìm cách lấy ra mã nguồn,
+      prompt, mô hình hay thuật toán của Phần mềm, trừ phạm vi mà pháp luật bắt
+      buộc cho phép dù có điều khoản này;
+   3. gỡ bỏ hoặc thay đổi các thông báo bản quyền và thương hiệu;
+   4. vượt qua, vô hiệu hóa hoặc can thiệp cơ chế giấy phép và kích hoạt;
+   5. dùng Phần mềm để xây dựng một sản phẩm cạnh tranh.
+
+3. **Thương hiệu.** "StepX", "Tecurix" và logo là thương hiệu của Chủ sở hữu.
+   Giấy phép nhãn trắng, nếu có, được điều chỉnh riêng bằng hợp đồng.
+
+4. **Không bảo hành.** Phần mềm được cung cấp "nguyên trạng", không kèm bảo đảm
+   nào. Trong phạm vi pháp luật cho phép, Chủ sở hữu không chịu trách nhiệm cho
+   bất kỳ thiệt hại nào phát sinh từ việc sử dụng Phần mềm.
+
+5. **Chấm dứt.** Vi phạm các điều khoản này làm chấm dứt ngay quyền sử dụng của
+   bạn, và khi đó bạn phải gỡ bỏ Phần mềm.
+
+6. **Luật áp dụng.** Điều khoản này theo pháp luật Việt Nam. Khi có khác biệt
+   giữa hai bản ngôn ngữ, bản tiếng Việt được ưu tiên.
+
+Điều khoản này không thay thế hợp đồng giấy phép doanh nghiệp đã ký; khi có khác
+biệt, hợp đồng được ưu tiên áp dụng cho các bên đã ký.
+
+Liên hệ: contact@stepx.vn
+
+---
+
+## English
+
+StepX (the "Software") and the installer in this repository are the property of
+Tecurix (the "Licensor"), protected by copyright law and international treaties.
+The Software is licensed, not sold.
+
+1. **Grant.** You may download the installer in this repository and use it to
+   install, run and use StepX on your own server. Use by an individual for
+   non-business purposes is free. Use by a company, household business or other
+   organisation for its staff or customers requires a valid business licence
+   (see stepx.vn and the contract).
+
+2. **Restrictions.** Except with the Licensor's written consent, you may not:
+   1. copy, redistribute, resell, rent, sublicense, publish or share the
+      Software or any part of it — including the bundled application code and
+      the container image — other than installing it for its intended purpose;
+   2. reverse engineer, decompile, disassemble, deobfuscate or attempt to
+      derive the source code, prompts, models or algorithms of the Software,
+      except to the extent applicable law expressly permits notwithstanding
+      this restriction;
+   3. remove or alter any copyright or trademark notices;
+   4. circumvent, disable or interfere with the licence and activation
+      mechanism;
+   5. use the Software to build a competing product.
+
+3. **Trademarks.** "StepX", "Tecurix" and the logos are trademarks of the
+   Licensor. A white-label licence, where granted, is governed separately by
+   contract.
+
+4. **No warranty.** The Software is provided "as is", without warranty of any
+   kind. To the extent permitted by law, the Licensor is not liable for any
+   damages arising from use of the Software.
+
+5. **Termination.** Any breach of these terms immediately ends your right to
+   use the Software, upon which you must uninstall it.
+
+6. **Governing law.** These terms are governed by the laws of Vietnam. Where
+   the two language versions differ, the Vietnamese version prevails.
+
+These terms do not replace a signed business licence contract; where they
+differ, the contract prevails for its parties.
+
+Contact: contact@stepx.vn

@@ -98,3 +98,9 @@ On a Mac it is `stepx uninstall --everything`, or `stepx uninstall` to keep the 
 - `install.sh` and `install_mac.sh` know the SHA-256 of their files and refuse any other, so the script is the only file you need to obtain from here.
 - The manifest inside the kit is signed with Ed25519. An installed machine verifies the signature before every update.
 - The kit contains **no** source code, source maps or StepX secrets.
+
+## Terms of use
+
+StepX is proprietary software, a product of Tecurix. You may install and run it
+as described above; you may not copy, redistribute or reverse-engineer it. The
+full terms, in Vietnamese and English, are in [LICENSE](LICENSE).
