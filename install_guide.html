@@ -236,7 +236,7 @@ proxy_buffering off;</code></pre></li>
 <ol>
   <li>Máy mới phải cùng loại CPU với máy cũ (<code>amd64</code> hoặc <code>arm64</code>). Cài StepX trên đó như <a href="#install">phần&nbsp;2</a>, chưa cần làm phần&nbsp;3.</li>
   <li>Tắt máy cũ nếu nó còn chạy: hai máy có cùng dữ liệu thì nhắn cho khách hai lần.</li>
-  <li>Chép file sao lưu sang máy mới, chạy lệnh dưới, rồi gõ <code>khoiphuc</code> để đồng ý:
+  <li>Chép file sao lưu sang máy mới, chạy lệnh dưới, rồi gõ <code>restore</code> để đồng ý:
 <pre><code>sudo stepx restore stepx-backup-20270101-0230.tar</code></pre></li>
   <li>IP của server đổi thì trỏ domain về IP mới.</li>
   <li>AI từng chạy ngay trên máy cũ (<a href="#local-ai">phần&nbsp;7</a>) thì chạy <code>sudo stepx ai</code> trên máy mới: file sao lưu không có model.</li>
@@ -265,7 +265,12 @@ proxy_buffering off;</code></pre></li>
 
 <h3>Gỡ</h3>
 <pre><code>sudo stepx uninstall</code></pre>
-<p>Gõ <code>xoa</code> để đồng ý. StepX và toàn bộ dữ liệu của nó bị xoá khỏi server; các bản sao lưu ở lại.</p>
+<p>Gõ <code>delete</code> để đồng ý. StepX và toàn bộ dữ liệu của nó bị xoá khỏi server; các bản sao lưu và log ở lại.</p>
+<ul>
+  <li><strong>Xoá cả bản sao lưu và log:</strong> chạy lệnh dưới, rồi gõ <code>delete everything</code>. Sau đó không lấy lại được gì nữa.
+    <pre><code>sudo stepx uninstall --everything</code></pre></li>
+  <li><strong>Lệnh <code>stepx</code> không chạy được nữa, hoặc lần cài đang dở:</strong> lấy file <code>uninstall.sh</code> ở nơi bạn đã lấy <code>install.sh</code>, chép vào server rồi chạy <code>sudo bash uninstall.sh</code>. Nó xoá hết, cả bản sao lưu.</li>
+</ul>
 
 <h2 id="local-ai">7. AI chạy ngay trên server <span class="small">(tuỳ chọn)</span></h2>
 <p>Không câu hỏi hay tài liệu nào gửi cho nhà cung cấp AI. Đổi lại, server cần một card đồ hoạ, và model nhỏ thì trả lời kém hơn. Chạy sau khi đã cài StepX, và nên chạy trước khi nạp tài liệu:</p>
@@ -313,12 +318,12 @@ proxy_buffering off;</code></pre></li>
 <div class="table"><table class="faults">
   <thead><tr><th>Bạn thấy</th><th>Làm gì</th></tr></thead>
   <tbody>
-    <tr><td><code>Máy này chưa cài được StepX, vì:</code></td><td>Mỗi dòng bên dưới là một lý do. Chưa có gì trên máy bị đổi: sửa xong thì chạy lại.</td></tr>
-    <tr><td><code>Bộ xử lý không có AVX</code></td><td>Máy ảo đang giả một CPU cũ: đổi loại CPU sang CPU của máy thật.</td></tr>
-    <tr><td><code>Máy không ra được các địa chỉ này</code>, hoặc <code>Mạng này mở gói HTTPS</code></td><td>Trên firewall của công ty, cho server ra thẳng các địa chỉ ở <a href="#network">phần&nbsp;8</a>.</td></tr>
-    <tr><td><code>… đang giữ dữ liệu của một bản StepX cài trước đây</code></td><td>Hệ điều hành đã được cài lại, còn ổ dữ liệu thì vẫn nguyên. Đừng xoá gì: làm theo <a href="#old-data">phần&nbsp;6</a>.</td></tr>
-    <tr><td><code>Dừng ở bước …</code></td><td>Lý do nằm ngay trên dòng đó. Sửa xong thì chạy lại đúng lệnh cài.</td></tr>
-    <tr><td><code>Khoá … không còn trong máy</code></td><td>Đừng xoá gì, và đừng vội khôi phục: <code>sudo stepx check</code> ghi lệnh lấy lại riêng khoá đó, dữ liệu đang có còn nguyên. Khoá đó phải lấy từ bản sao lưu mà không có bản nào thì gọi StepX.</td></tr>
+    <tr><td><code>StepX cannot be installed on this machine yet:</code></td><td>Mỗi dòng bên dưới là một lý do. Chưa có gì trên máy bị đổi: sửa xong thì chạy lại.</td></tr>
+    <tr><td><code>The processor has no AVX</code></td><td>Máy ảo đang giả một CPU cũ: đổi loại CPU sang CPU của máy thật.</td></tr>
+    <tr><td><code>This machine cannot reach these addresses</code>, hoặc <code>This network intercepts the HTTPS traffic</code></td><td>Trên firewall của công ty, cho server ra thẳng các địa chỉ ở <a href="#network">phần&nbsp;8</a>.</td></tr>
+    <tr><td><code>… holds the data of a StepX that was installed before</code></td><td>Hệ điều hành đã được cài lại, còn ổ dữ liệu thì vẫn nguyên. Đừng xoá gì: làm theo <a href="#old-data">phần&nbsp;6</a>.</td></tr>
+    <tr><td><code>Stopped at step …</code></td><td>Lý do nằm ngay trên dòng đó. Sửa xong thì chạy lại đúng lệnh cài.</td></tr>
+    <tr><td><code>The key … is no longer on this machine</code></td><td>Đừng xoá gì, và đừng vội khôi phục: <code>sudo stepx check</code> ghi lệnh lấy lại riêng khoá đó, dữ liệu đang có còn nguyên. Khoá đó phải lấy từ bản sao lưu mà không có bản nào thì gọi StepX.</td></tr>
     <tr><td>Không mở được trang quản trị</td><td>Server không có màn hình: cửa sổ <code>ssh -L</code> còn mở không? Rồi chạy <code>sudo stepx status</code>.</td></tr>
     <tr><td>Máy khác không mở được địa chỉ</td><td>Trên máy đó, chạy <code>nslookup stepx.congty.vn</code>: phải ra IP của server. Firewall đã mở port chưa? Địa chỉ có port riêng mà server bật ufw thì chạy <code>sudo ufw allow 8443/tcp</code>. Wi-Fi cho khách thường bị tách khỏi mạng công ty.</td></tr>
     <tr><td><code>Bạn không mở được trang này từ mạng đang dùng</code></td><td>IP ghi trên trang không có trong ô <strong>IP được vào portal</strong>: trang quản trị, <strong>Địa chỉ</strong>. Trang không ghi IP nào thì máy đó mở thẳng server mà không qua proxy của bạn, hoặc proxy chưa gửi <code class="whole">X-Forwarded-For</code>. Gặp ngay trên server thì xem <a href="#network">phần&nbsp;8</a>.</td></tr>
@@ -330,7 +335,7 @@ proxy_buffering off;</code></pre></li>
     <tr><td>Chatbot không trả lời</td><td>Trang quản trị, <strong>Tổng quan</strong>, cho biết AI đang lỗi vì sao: thường là key sai, hoặc tài khoản ở nhà cung cấp hết tiền. Muốn tự thử thì ở trang <strong>AI</strong>, bấm <strong>Đổi</strong> rồi <strong>Thử</strong>; chưa bấm <strong>Lưu</strong> thì không có gì thay đổi.</td></tr>
     <tr><td>Tin từ Facebook, Zalo không tới</td><td>Từ ngoài công ty (dùng 4G), mở thử địa chỉ của StepX. Ở trang <strong>Địa chỉ</strong>, để trống ô <strong>IP được gọi phần công khai</strong>. Chỉ tin của người có vai trò trong app Meta tới được thì app chưa được Meta duyệt: <a href="#channels">phần&nbsp;4</a>.</td></tr>
     <tr><td>Đổi địa chỉ nhiều lần liền, StepX lâu chạy lại</td><td>Kubernetes giãn các lần khởi động ra, có khi tới 5 phút. Đợi nó.</td></tr>
-    <tr><td><code>Một lần sao lưu hoặc khôi phục … đã dừng giữa chừng</code></td><td>Đợi vài phút: máy tự làm nốt. Vẫn báo vậy mà không còn cửa sổ nào chạy nó thì chạy <code>sudo stepx wake</code>.</td></tr>
+    <tr><td><code>A backup or a restore is running, or was interrupted</code></td><td>Đợi vài phút: máy tự làm nốt. Vẫn báo vậy mà không còn cửa sổ nào chạy nó thì chạy <code>sudo stepx wake</code>.</td></tr>
     <tr><td>Ổ đĩa sắp đầy</td><td>Dưới 15% trống, StepX không nhận thêm file. Xoá bớt bản sao lưu đã chép đi nơi khác, hoặc thêm chỗ: <a href="#machine">phần&nbsp;1</a>.</td></tr>
     <tr><td>Cập nhật không xong</td><td>StepX tự quay về bản cũ. Lý do: <code>sudo stepx logs updater</code>.</td></tr>
   </tbody>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Takes StepX off this machine: all of it, with its data, every key and the backups.
+# Removes StepX from this machine: all of it, with its data, every key and the backups.
 #
 #   sudo bash uninstall.sh                  everything goes, and nothing can be brought back afterwards
 #   sudo bash uninstall.sh --keep-backups   StepX and its data go. The backups stay, and so do the logs and
@@ -50,7 +50,7 @@ die() {
 
 usage() {
   cat <<'EOF'
-Takes StepX off this machine.
+Removes StepX from this machine.
 
   sudo bash uninstall.sh                  everything: StepX, its data, every key, the backups and the logs
   sudo bash uninstall.sh --keep-backups   the same, but the backups and the logs stay
@@ -133,7 +133,7 @@ is_installed() { [ -f "$MADE_FILE" ] || compgen -G "$RELEASES_DIR/*[0-9]*" >/dev
 refuse_other_cluster() {
   [ -z "$(all_made k3s)" ] || return 0
   if command -v k3s >/dev/null || [ -e /etc/systemd/system/k3s.service ] || [ -e /etc/systemd/system/k3s-agent.service ]; then
-    die "This machine runs a Kubernetes (k3s) that the installer of StepX did not put here, so this is no machine to take StepX off. Nothing was changed."
+    die "This machine runs a Kubernetes (k3s) that the installer of StepX did not put here, so there is no StepX here to remove. Nothing was changed."
   fi
 }
 
@@ -143,7 +143,7 @@ take_turn() {
   chmod 600 /run/stepx.lock
   exec 9>/run/stepx.lock
   flock -n 9 ||
-    die "Another command of StepX is at work on this machine (an install, an update, a backup). Wait until it is done, then run this again. Nothing was changed."
+    die "Another StepX command is running on this machine (an install, an update, a backup). Wait until it is done, then run this again. Nothing was changed."
 }
 
 # ─── The question ───────────────────────────────────────────────────────────
@@ -154,7 +154,7 @@ ask_about_everything() {
   local text files=() older folder
   mapfile -t files < <(backup_files)
   older="$(older_data)"
-  text=$'\nThis takes StepX off this machine and DELETES, for good:\n'
+  text=$'\nThis removes StepX from this machine and DELETES, for good:\n'
   ! is_installed ||
     text+=$'  - StepX with all its data: conversations, customers, documents, accounts, settings and every key\n'
   ! was_made ollama yes || text+=$'  - Ollama and its models, which "stepx ai" installed\n'
@@ -182,7 +182,7 @@ ask_about_stepx() {
     kept="There is NO backup in $BACKUPS_DIR. To keep the data, stop here and run: sudo stepx backup"
   fi
   ask_word delete "
-This takes StepX off this machine and DELETES all its data: conversations, customers, documents, accounts,
+This removes StepX from this machine and DELETES all its data: conversations, customers, documents, accounts,
 settings and every key. It cannot be undone. $kept
 "
 }
@@ -366,10 +366,10 @@ ended() {
 
 tell_what_is_left() {
   local text
-  say "Could not be taken off:"
+  say "Could not be removed:"
   for text in "${LEFT[@]}"; do say "  - $text"; done
   [ -n "$KEEPS_BACKUPS" ] || say "The backups and the logs go last, so they are still there too."
-  say "What was said about it is in $DETAILS. Once it is mended, run the same command again."
+  say "What was said about it is in $DETAILS. Once it is fixed, run the same command again."
 }
 
 tell_what_stays() { # the last backup, as StepX knew it
@@ -395,6 +395,9 @@ tell_what_stays() { # the last backup, as StepX knew it
     STAYS+=("the line in root's crontab that runs stepx: sudo crontab -e")
   fi
   [ ! -d "$CONF_DIR" ] || STAYS+=("files in $CONF_DIR that StepX did not write")
+  # The backups in it are spoken of above, and the releases are gone even where their folder is a disk.
+  [ -z "$(find -H "$STEPX_DIR" -mindepth 1 -maxdepth 1 ! -path "$RELEASES_DIR" ! -path "$BACKUPS_DIR" ! -name lost+found -print -quit 2>/dev/null)" ] ||
+    STAYS+=("files in $STEPX_DIR that StepX did not write")
   STAYS+=("packages of the system that the installer may have added, such as curl and openssl: other programs may use them by now")
   STAYS+=("what the logs of the system itself say of StepX, until the system drops them")
   say ""
@@ -441,7 +444,7 @@ main() {
   last_backup="$(cat "$CONF_DIR/last_backup" 2>/dev/null || true)"
 
   say ""
-  say "Taking StepX off. This takes a minute or two…"
+  say "Removing StepX. This takes a minute or two…"
   remove_ollama
   remove_services
   remove_cluster
@@ -466,7 +469,7 @@ main() {
 
   say ""
   if [ -n "$KEEPS_BACKUPS" ]; then
-    say "StepX was taken off this machine."
+    say "StepX was removed from this machine."
   else
     say "StepX is gone from this machine, with all its data, every key, the backups and the logs."
   fi

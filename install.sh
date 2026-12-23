@@ -16,12 +16,12 @@ set -euo pipefail
 # The kits this file goes with. The release command fills these lines in (scripts/onprem_release). As
 # they stand here nothing is known of a kit, and whoever runs this is told so and asked.
 # shellcheck disable=SC2034 # read by the name of the CPU (check_kit)
-KIT_SHA256_AMD64="9bdc28ea556bae780459333035d876c1799bc86f02bb3c3752608897a1c5fe1b"
+KIT_SHA256_AMD64="0d68010270cb46ea9aa1a97a7794028c865fe565ff74d08355cec6d102f9d9c2"
 # shellcheck disable=SC2034
-KIT_SHA256_ARM64="4bfe552e545a6b864e590a35c023d9abb0c0d5b02f622828da9cad166b51fb9e"
+KIT_SHA256_ARM64="60f71d652968c0a415fae4652582299f7946a30fb10f8a659e004c33c6f4aeed"
 # The folder the kits can be fetched from, https://…/, and their release: they lie there by their names.
 KIT_URL="https://github.com/nvtuehcmus/stepx-onprem-installer/releases/latest/download/"
-KIT_TAG="20261223-0301"
+KIT_TAG="20261223-1400"
 
 CONF_DIR=/etc/stepx
 RELEASES_DIR=/opt/stepx/releases
@@ -47,7 +47,7 @@ PROBLEMS=()
 NOTES=()
 
 die() {
-  printf 'LỖI: %s\n' "$*" >&2
+  printf 'ERROR: %s\n' "$*" >&2
   exit 1
 }
 problem() { PROBLEMS+=("$*"); }
@@ -55,8 +55,8 @@ note() { NOTES+=("$*"); }
 
 ask_yes() { # question; without a terminal the answer is no
   local said=""
-  { printf '%s [c = có / k = không] ' "$1" >/dev/tty && read -r said </dev/tty; } 2>/dev/null || return 1
-  case "$said" in c | C | co | Co | CO | có | Có | CÓ | y | Y | yes) ;; *) return 1 ;; esac
+  { printf '%s [y/n] ' "$1" >/dev/tty && read -r said </dev/tty; } 2>/dev/null || return 1
+  case "$said" in y | Y | yes | Yes | YES) ;; *) return 1 ;; esac
 }
 
 read_arguments() {
@@ -65,11 +65,11 @@ read_arguments() {
       --check) CHECK_ONLY=1 ;;
       --own-web-server) OWN_WEB_SERVER=1 ;;
       --kit)
-        [ -n "${2:-}" ] || die "--kit cần tên file bộ cài đi sau nó."
+        [ -n "${2:-}" ] || die "--kit needs the name of the kit after it."
         KIT="$2"
         shift
         ;;
-      *) die "Không có lựa chọn $1. Các lựa chọn: --check, --kit <file>, --own-web-server." ;;
+      *) die "There is no option $1. The options are: --check, --kit <file>, --own-web-server." ;;
     esac
     shift
   done
@@ -85,15 +85,15 @@ check_system() {
   SYSTEM="$name"
   case "$id $version" in
     "ubuntu 22.04" | "ubuntu 24.04" | "ubuntu 26.04" | "debian 12" | "debian 13") ;;
-    *) problem "Hệ điều hành là $name. StepX chạy trên Ubuntu 22.04, 24.04, 26.04 và Debian 12, 13." ;;
+    *) problem "The system is $name. StepX runs on Ubuntu 22.04, 24.04, 26.04 and Debian 12, 13." ;;
   esac
   if [ ! -d /run/systemd/system ]; then
-    problem "Máy không chạy systemd. Cần một server hoặc máy ảo đầy đủ."
+    problem "This machine does not run systemd. StepX needs a whole server or virtual machine."
   elif systemd-detect-virt --container --quiet 2>/dev/null; then
-    problem "Đây là một container hoặc WSL ($(systemd-detect-virt --container 2>/dev/null || true)). Cần một server hoặc máy ảo đầy đủ."
+    problem "This is a container or WSL ($(systemd-detect-virt --container 2>/dev/null || true)). StepX needs a whole server or virtual machine."
   fi
   if ! grep -qsw memory "$ROOT/sys/fs/cgroup/cgroup.controllers"; then
-    problem "Nhân Linux chưa bật cgroup v2 cho bộ nhớ (/sys/fs/cgroup/cgroup.controllers không có memory), Kubernetes không chạy được."
+    problem "The Linux kernel has cgroup v2 switched off for memory (/sys/fs/cgroup/cgroup.controllers does not name memory), so Kubernetes cannot run."
   fi
 }
 
@@ -104,23 +104,23 @@ check_processor() {
     x86_64)
       CPU=amd64
       grep -qw avx "$ROOT/proc/cpuinfo" ||
-        problem "Bộ xử lý không có AVX, thứ MongoDB cần. Nếu đây là máy ảo (Proxmox, Hyper-V, VMware), chọn cho nó loại CPU của máy thật (host)."
+        problem "The processor has no AVX, which MongoDB needs. If this is a virtual machine (Proxmox, Hyper-V, VMware), give it the CPU type of the real machine (host)."
       ;;
     aarch64 | arm64)
       CPU=arm64
       grep -qE '^Features.* (fphp|dcpop|sha3|sm3|sm4|asimddp|sha512|sve)( |$)' "$ROOT/proc/cpuinfo" ||
-        problem "Bộ xử lý ARM này cũ hơn ARMv8.2-A, thứ MongoDB cần."
+        problem "This ARM processor is older than ARMv8.2-A, which MongoDB needs."
       ;;
     *)
       CPU=""
-      problem "Bộ xử lý là $(uname -m). StepX có bản cho amd64 (Intel, AMD) và arm64."
+      problem "The processor is $(uname -m). StepX is available for amd64 (Intel, AMD) and arm64."
       ;;
   esac
   cores="$(nproc)"
   if [ "$cores" -lt "$CORES_NEEDED" ]; then
-    problem "Máy có $cores nhân CPU. StepX cần ít nhất $CORES_NEEDED, nên có $CORES_ADVISED."
+    problem "CPU cores: $cores. StepX needs at least $CORES_NEEDED, and $CORES_ADVISED are advised."
   elif [ "$cores" -lt "$CORES_ADVISED" ]; then
-    note "Máy có $cores nhân CPU; nên có $CORES_ADVISED."
+    note "CPU cores: $cores. $CORES_ADVISED are advised."
   fi
 }
 
@@ -130,9 +130,9 @@ check_memory() {
   gib=$((kib / 1048576))
   MEMORY="$(((kib + 524288) / 1048576)) GB"
   if [ "$gib" -lt "$MEMORY_NEEDED" ]; then
-    problem "Máy có $MEMORY RAM. StepX cần ít nhất 8 GB, nên có 16 GB."
+    problem "RAM: $MEMORY. StepX needs at least 8 GB, and 16 GB is advised."
   elif [ "$gib" -lt "$MEMORY_ADVISED" ]; then
-    note "Máy có $MEMORY RAM; nên có 16 GB."
+    note "RAM: $MEMORY. 16 GB is advised."
   fi
 }
 
@@ -147,21 +147,21 @@ check_disk() {
   usable=$((free - total * 15 / 100))
   DISK="$free GB"
   if [ "$(stat -Lc %d "$folder")" = "$(stat -Lc %d /var/lib)" ]; then
-    own=" Muốn để dữ liệu ở một ổ riêng thì gắn ổ đó vào /var/lib/rancher trước khi cài."
+    own=" To keep the data on a disk of its own, mount that disk at /var/lib/rancher before the install."
   else
     read -r _ system < <(gigabytes_of_disk /var/lib)
     [ "$system" -ge "$SYSTEM_NEEDED" ] ||
-      problem "Ổ đĩa của hệ điều hành còn trống $system GB. Dữ liệu đã có ổ riêng, nhưng ổ này vẫn cần ít nhất $SYSTEM_NEEDED GB."
+      problem "The disk of the system has $system GB free. The data has a disk of its own, but this one still needs at least $SYSTEM_NEEDED GB."
   fi
   older="$(compgen -G "/var/lib/rancher/*/storage/pvc-*_stepx-v2_*" | sed -n '1s|/storage/pvc-.*||p' || true)"
   [ -z "$older" ] ||
-    own=" Trên máy còn $older, dữ liệu của một bản StepX cài trước đây: ĐỪNG XOÁ, cần chỗ thì chuyển nó sang một ổ khác."
+    own=" $older on this machine holds the data of a StepX that was installed before: DO NOT DELETE IT. If you need the room, move it to another disk."
   if [ "$free" -lt "$DISK_NEEDED" ]; then
-    problem "Ổ đĩa của $folder còn trống $free GB. StepX cần ít nhất $DISK_NEEDED GB, nên có $DISK_ADVISED GB.$own"
+    problem "The disk of $folder has $free GB free. StepX needs at least $DISK_NEEDED GB, and $DISK_ADVISED GB is advised.$own"
   elif [ "$usable" -lt "$USABLE_NEEDED" ]; then
-    problem "Ổ đĩa của $folder còn trống $free trên $total GB. StepX ngừng nhận file khi còn dưới 15%, nên phần dùng được chỉ là $((usable > 0 ? usable : 0)) GB: dọn bớt trước khi cài.$own"
+    problem "The disk of $folder has $free of $total GB free. StepX takes no more files once less than 15% is free, so only $((usable > 0 ? usable : 0)) GB can be used: make room before the install.$own"
   elif [ "$free" -lt "$DISK_ADVISED" ]; then
-    note "Ổ đĩa của $folder còn trống $free GB; nên có $DISK_ADVISED GB cho dữ liệu nhiều năm.$own"
+    note "The disk of $folder has $free GB free. $DISK_ADVISED GB is advised for the data of many years.$own"
   fi
 }
 
@@ -169,19 +169,19 @@ check_kubernetes() {
   local found
   for found in k3s kubelet microk8s k0s; do
     if command -v "$found" >/dev/null; then
-      problem "Máy đang có Kubernetes ($found). StepX mang theo Kubernetes riêng: dùng một máy khác hoặc một máy ảo."
+      problem "This machine already has a Kubernetes ($found). StepX brings its own: use another machine, or a virtual one."
       return
     fi
   done
   # The system was installed anew, and the data of the StepX before it is still on its own disk.
   if compgen -G "/var/lib/rancher/k3s/storage/pvc-*_stepx-v2_*" >/dev/null; then
-    problem "/var/lib/rancher/k3s đang giữ dữ liệu của một bản StepX cài trước đây: ĐỪNG XOÁ. Có file sao lưu thì đổi tên thư mục đó, cài lại, rồi khôi phục (hướng dẫn, phần 6). Không có thì gọi StepX trước khi làm gì."
+    problem "/var/lib/rancher/k3s holds the data of a StepX that was installed before: DO NOT DELETE IT. If you have a backup file: rename that folder, install again, then restore (guide, section 6). If you have none, contact StepX before you do anything."
     return
   fi
   # Only where files are: what an uninstaller leaves behind is empty, and so is a disk that was just mounted.
   for found in /etc/rancher/k3s /var/lib/rancher/k3s /var/lib/rancher/rke2 /etc/kubernetes /var/lib/kubelet; do
     if [ -n "$(find -H "$found" -name lost+found -prune -o ! -type d -print -quit 2>/dev/null)" ]; then
-      problem "Máy còn thư mục $found của một Kubernetes khác. StepX mang theo Kubernetes riêng: dùng một máy khác, hoặc gỡ hẳn cái cũ rồi chạy lại."
+      problem "The folder $found of another Kubernetes is still here. StepX brings its own: use another machine, or remove the old one completely and run this again."
       return
     fi
   done
@@ -195,12 +195,12 @@ check_addresses() {
     second="${BASH_REMATCH[1]}" bits="${BASH_REMATCH[3]:-32}"
     if [ "$bits" -ge 16 ]; then
       if [ "$second" -ge 41 ] && [ "$second" -le 43 ]; then
-        problem "Mạng của máy dùng địa chỉ $to. StepX giữ 10.41.x.x, 10.42.x.x và 10.43.x.x cho riêng nó, nên máy phải ở một mạng khác."
+        problem "The network of this machine uses the addresses $to. StepX keeps 10.41.x.x, 10.42.x.x and 10.43.x.x for itself, so the machine has to be in another network."
       fi
     elif [ "$bits" -ge 8 ]; then
       first=$((second >> (16 - bits) << (16 - bits))) last=$((first + (1 << (16 - bits)) - 1))
       if [ "$first" -le 43 ] && [ "$last" -ge 41 ]; then
-        note "Mạng công ty dùng cả dải $to: từ máy này sẽ không tới được các máy có địa chỉ 10.41.x.x, 10.42.x.x và 10.43.x.x."
+        note "The office network uses the whole range $to: this machine will not reach computers at 10.41.x.x, 10.42.x.x and 10.43.x.x."
       fi
     fi
   done < <(ip -4 route)
@@ -218,16 +218,16 @@ check_ports() {
   for port in 80 443 8780 8781 6443 10250; do
     holder="$(awk -v port="$port" '$1 == port { print $2; exit }' <<<"$listening")"
     [ -n "$holder" ] || continue
-    [ "$holder" != "?" ] || holder="một chương trình khác"
+    [ "$holder" != "?" ] || holder="another program"
     case "$port" in
       80 | 443)
         if [ -n "$OWN_WEB_SERVER" ]; then
-          note "Port $port do $holder giữ: StepX sẽ dùng port khác, hoặc đứng sau chương trình đó."
+          note "Port $port is held by $holder: StepX will use another port, or stand behind that program."
         else
-          problem "Port $port đang do $holder giữ. Tắt nó đi, hoặc chạy lại với --own-web-server để StepX dùng port khác."
+          problem "Port $port is held by $holder. Stop it, or run this again with --own-web-server, and StepX uses another port."
         fi
         ;;
-      *) problem "Port $port đang do $holder giữ. StepX cần port này trên máy: tắt chương trình đó đi." ;;
+      *) problem "Port $port is held by $holder. StepX needs this port on the machine: stop that program." ;;
     esac
   done
 }
@@ -255,7 +255,7 @@ ask_address() { # address
 check_way_out() {
   local address closed=() replaced=()
   command -v curl >/dev/null || {
-    note "Máy chưa có curl nên chưa thử được đường ra internet."
+    note "This machine has no curl yet, so its way to the internet could not be tried."
     return 0
   }
   for address in https://raw.githubusercontent.com https://github.com https://registry-1.docker.io/v2/ https://auth.docker.io/token \
@@ -268,7 +268,7 @@ check_way_out() {
     esac
   done
   if [ "${#closed[@]}" -gt 0 ]; then
-    problem "Máy không ra được các địa chỉ này qua HTTPS (port 443): ${closed[*]}. Mở chúng ở firewall của mạng. StepX không đi qua proxy của công ty."
+    problem "This machine cannot reach these addresses over HTTPS (port 443): ${closed[*]}. Open them in the firewall of the network. StepX does not work through a company proxy."
   fi
   CERTIFICATES_REPLACED="${replaced[*]}"
 }
@@ -279,23 +279,23 @@ check_clock() {
   if [ -n "$ANSWERED_AT" ]; then
     apart=$((now - ANSWERED_AT))
     if [ "${apart#-}" -gt 300 ]; then
-      problem "Đồng hồ của máy lệch $((${apart#-} / 60)) phút (máy đang ghi $(date '+%d/%m/%Y %H:%M %Z')). Chỉnh bằng: sudo timedatectl set-ntp true"
+      problem "The clock of this machine is $((${apart#-} / 60)) minutes off (it says $(date '+%Y-%m-%d %H:%M %Z')). Set it with: sudo timedatectl set-ntp true"
       # A wrong clock takes every certificate for a wrong one: that is no other reason.
       return 0
     fi
   elif [[ "$TAG" =~ ^([0-9]{4})([0-9]{2})([0-9]{2})- ]]; then
     made="$(date -d "${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]}" +%s)"
     if [ "$now" -lt $((made - 86400)) ]; then
-      problem "Đồng hồ của máy đang ghi $(date '+%d/%m/%Y %H:%M %Z'), trước ngày làm ra bộ cài này. Chỉnh bằng: sudo timedatectl set-ntp true"
+      problem "The clock of this machine says $(date '+%Y-%m-%d %H:%M %Z'), which is before the day this kit was made. Set it with: sudo timedatectl set-ntp true"
     fi
   fi
   [ -z "$CERTIFICATES_REPLACED" ] ||
-    problem "Mạng này mở gói HTTPS tới $CERTIFICATES_REPLACED (certificate không phải của họ). Cho máy này ra thẳng, không qua bộ lọc đó."
+    problem "This network intercepts the HTTPS traffic to $CERTIFICATES_REPLACED (the certificate is not theirs). Let this machine reach the internet directly, not through that filter."
 }
 
 check_firewall() {
   if systemctl is-active --quiet firewalld 2>/dev/null; then
-    note "Máy dùng firewalld, mà StepX chỉ tự thêm rule vào ufw. Bạn tự mở port 80, 443 và cho hai dải 10.42.0.0/16, 10.43.0.0/16 đi qua."
+    note "This machine uses firewalld, and StepX adds its rules to ufw only. Open the ports 80 and 443 yourself, and let the ranges 10.42.0.0/16 and 10.43.0.0/16 through."
   fi
 }
 
@@ -312,7 +312,7 @@ check_machine() {
       check_addresses
       check_ports
     else
-      note "Máy chưa có gói iproute2 nên chưa xem được mạng và các port đang dùng."
+      note "This machine has no iproute2 yet, so its network and the ports in use could not be looked at."
     fi
     check_way_out
     check_firewall
@@ -323,15 +323,15 @@ check_machine() {
 tell_machine() {
   local text
   if [ "${#PROBLEMS[@]}" -gt 0 ]; then
-    echo "Máy này chưa cài được StepX, vì:"
+    echo "StepX cannot be installed on this machine yet:"
     for text in "${PROBLEMS[@]}"; do echo "  - $text"; done
-    [ "${#NOTES[@]}" = 0 ] || echo "Ngoài ra:"
+    [ "${#NOTES[@]}" = 0 ] || echo "Also:"
   else
-    echo "Máy này cài được StepX: $SYSTEM, $CPU, $(nproc) nhân, RAM $MEMORY${DISK:+, đĩa còn trống $DISK}."
+    echo "StepX can be installed on this machine: $SYSTEM, $CPU, $(nproc) cores, $MEMORY RAM${DISK:+, $DISK of disk free}."
   fi
-  for text in "${NOTES[@]}"; do echo "  - Lưu ý: $text"; done
+  for text in "${NOTES[@]}"; do echo "  - Note: $text"; done
   [ "${#PROBLEMS[@]}" = 0 ] || {
-    echo "Chưa có gì trên máy bị đổi."
+    echo "Nothing on this machine was changed."
     exit 1
   }
 }
@@ -352,13 +352,13 @@ find_kit() {
   local folder
   [ -n "$CPU" ] || return 0
   if [ -n "$KIT" ]; then
-    [ -f "$KIT" ] || problem "Không có file $KIT."
+    [ -f "$KIT" ] || problem "There is no file $KIT."
   else
     # Piped into bash there is no file to lie beside: then it is the folder one is in.
     folder="$(dirname "${BASH_SOURCE[0]:-./here}")"
     KIT="$(beside "$folder")"
     if [ -z "$KIT" ] && { [ -z "$KIT_URL" ] || [ -z "$KIT_TAG" ]; }; then
-      problem "Không thấy bộ cài stepx-…-$CPU.tar cạnh install.sh. Chép nó vào cùng thư mục, hoặc chỉ chỗ: --kit <file>."
+      problem "There is no kit stepx-…-$CPU.tar beside install.sh. Copy it into the same folder, or say where it is: --kit <file>."
       return 0
     fi
   fi
@@ -370,11 +370,11 @@ fetch_kit() {
   local name="stepx-$KIT_TAG-$CPU.tar"
   KIT="$RELEASES_DIR/$name"
   if [ ! -f "$KIT" ]; then
-    echo "Tải $name…"
+    echo "Downloading $name…"
     install -d -m 755 "$RELEASES_DIR"
     # A download that broke off goes on where it was.
     curl -fL --retry 5 --noproxy '*' --proto '=https' --proto-redir '=https' -C - -o "$KIT.part" "${KIT_URL%/}/$name" ||
-      die "Không tải được bộ cài từ ${KIT_URL%/}/$name. Chạy lại lệnh này: nó tải tiếp phần còn lại."
+      die "The kit could not be downloaded from ${KIT_URL%/}/$name. Run this command again: it goes on where it stopped."
     mv "$KIT.part" "$KIT"
   fi
   FETCHED=1
@@ -386,18 +386,18 @@ check_kit() {
   if [ -z "$wanted" ]; then
     # On a machine that has StepX the signature of the release says whose it is (place_kit).
     [ -z "$IS_INSTALLED" ] || return 0
-    echo "File install.sh này không biết mã SHA-256 của bộ cài, nên bộ cài CHƯA được kiểm có đúng là của StepX hay không."
-    ask_yes "Bạn nhận bộ cài này trực tiếp từ StepX và muốn cài?" || {
-      echo "Chưa đổi gì."
+    echo "This install.sh does not know the SHA-256 of the kit, so it was NOT checked whether the kit is StepX's."
+    ask_yes "Did you get this kit from StepX directly, and do you want to install it?" || {
+      echo "Nothing was changed."
       exit 1
     }
     return 0
   fi
-  echo "Kiểm bộ cài $(basename "$KIT")…"
+  echo "Checking the kit $(basename "$KIT")…"
   has="$(sha256sum "$KIT" | cut -d' ' -f1)"
   [ "$has" = "$wanted" ] || {
     [ -z "${FETCHED:-}" ] || rm -f "$KIT"
-    die "Bộ cài không đúng: mã SHA-256 của $KIT là $has, phải là $wanted. File hỏng khi tải hoặc không phải của StepX: tải lại. Chưa đổi gì."
+    die "This is not the right kit: the SHA-256 of $KIT is $has, and it should be $wanted. The download is broken, or the file is not StepX's: download it again. Nothing was changed."
   }
 }
 
@@ -425,26 +425,26 @@ place_kit() {
   (umask 077 && : >>/run/stepx.lock)
   chmod 600 /run/stepx.lock
   exec 9>/run/stepx.lock
-  flock -n 9 || die "Máy này đang chạy một lệnh khác của StepX. Chờ nó xong rồi chạy lại."
+  flock -n 9 || die "Another StepX command is running on this machine. Wait until it is done, then run this again."
   export STEPX_TURN=taken
 
   manifest="$(read_manifest)"
   TAG="$(sed -n 's/.*"tag":"\([0-9]\{8\}-[0-9]\{4\}\)".*/\1/p' <<<"$manifest")"
-  [ -n "$TAG" ] || die "$KIT không phải bộ cài của StepX. Chưa đổi gì."
-  tar -tf "$KIT" "$image" >/dev/null 2>&1 || die "$KIT không dành cho CPU của máy này ($CPU). Chưa đổi gì."
-  echo "Giải nén StepX $TAG…"
+  [ -n "$TAG" ] || die "$KIT is no kit of StepX. Nothing was changed."
+  tar -tf "$KIT" "$image" >/dev/null 2>&1 || die "$KIT is not for the CPU of this machine ($CPU). Nothing was changed."
+  echo "Unpacking StepX $TAG…"
   part="$RELEASES_DIR/$TAG.part"
   rm -rf "$part"
   install -d -m 755 "$RELEASES_DIR" "$part"
   tar -xf "$KIT" -C "$part" --no-same-owner manifest release_keys.json installer.tar.gz "$image" ||
-    die "Không giải nén được $KIT vào $RELEASES_DIR. Kiểm dung lượng đĩa: df -h /opt"
+    die "$KIT could not be unpacked into $RELEASES_DIR. Look at the free space: df -h /opt"
   for name in installer.tar.gz "$image"; do
     [ "$(sha256sum "$part/$name" | cut -d' ' -f1)" = "$(listed_sha256 "$manifest" "$name")" ] ||
-      die "File $name trong bộ cài bị hỏng. Tải lại bộ cài."
+      die "The file $name in the kit is broken. Download the kit again."
   done
   # tar takes no name that leads out of the folder.
   tar -xzf "$part/installer.tar.gz" -C "$part" --no-same-owner installer
-  [ -f "$part/installer/iac/onprem/setup.sh" ] || die "Bộ cài không đủ file. Tải lại bộ cài."
+  [ -f "$part/installer/iac/onprem/setup.sh" ] || die "The kit lacks some of its files. Download it again."
   rm "$part/installer.tar.gz"
   sync
   rm -rf "${RELEASES_DIR:?}/$TAG"
@@ -454,7 +454,7 @@ place_kit() {
 main() {
   local options=()
   read_arguments "$@"
-  [ "$(id -u)" = 0 ] || die "Chạy lệnh này bằng root: sudo bash install.sh"
+  [ "$(id -u)" = 0 ] || die "Run this as root: sudo bash install.sh"
   TAG="$KIT_TAG"
   IS_INSTALLED=""
   if [ -L "$CURRENT_LINK" ] && [ -f "$UPDATER" ] && [ -f "$CONF_DIR/release_keys.json" ]; then IS_INSTALLED=1; fi
